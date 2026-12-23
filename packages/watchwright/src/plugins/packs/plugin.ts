@@ -316,6 +316,7 @@ export const packsPlugin = definePlugin({
       defineAction<{ id: string; deleteFiles?: boolean; nested?: boolean; leftover?: boolean }>({
         name: "packs.remove",
         pack: { pack: "id" },
+        access: "admin",
         destructive: true,
         explain: ({ id, deleteFiles, nested, leftover }: { id: string; deleteFiles?: boolean; nested?: boolean; leftover?: boolean }) => {
           const p = registry.get(id);

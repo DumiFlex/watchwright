@@ -102,9 +102,14 @@ export class PackAccessStore implements PackGuard {
     return [...this.rules.keys()].filter((id) => !this.sees(user, id));
   }
 
-  /** Whether an event belongs to a pack this caller can't see (by its `packId`, or its run's pack). */
-  hidesEvent(user: CallUser | null | undefined, e: { runId?: string | undefined; data: Record<string, unknown> }): boolean {
-    if (user === undefined || this.rules.size === 0) return false;
+  /**
+   * Whether an event belongs to a pack this caller can't see (by its `packId`, or its run's pack),
+   * or is a sign-in event (who signed in, from which address), which only admins read.
+   */
+  hidesEvent(user: CallUser | null | undefined, e: { type?: string; runId?: string | undefined; data: Record<string, unknown> }): boolean {
+    if (user === undefined) return false;
+    if (e.type?.startsWith("auth.") && user?.role !== "admin") return true;
+    if (this.rules.size === 0) return false;
     const runId = e.runId ?? (typeof e.data.runId === "string" ? e.data.runId : undefined);
     // A recording's events carry the recording's id as their run.
     const ofRun = (id: string) => (this.resolvers.has("run") ? this.packOf("run", id) : null) ?? (this.resolvers.has("recording") ? this.packOf("recording", id) : null);

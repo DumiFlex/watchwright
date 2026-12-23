@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineAction } from "../src/actions/registry.js";
@@ -284,6 +287,28 @@ describe("login on", () => {
     const preset = { name: "p", packId: "000000000000" };
     expect((await call("POST", "/presets", { cookie, host: "watchwright.home.lan", origin: "https://watchwright.home.lan", body: preset })).body.error?.code).not.toBe("bad_origin");
     expect((await call("POST", "/presets", { cookie, host: "watchwright.home.lan", origin: "https://evil.example", body: preset })).body.error?.code).toBe("bad_origin");
+  });
+
+  it("needs sign-in for a route however its path is written", async () => {
+    const { app } = await make();
+    for (const url of ["/api/v1/auth/users", "/%61pi/v1/auth/users", "/api/v1/%61uth/users", "/%61%70%69/v1/runs"]) {
+      const res = await app.inject({ method: "GET", url, headers: { host: HOST } });
+      expect(res.statusCode, url).toBe(401);
+    }
+  });
+
+  it("still serves the web app's files to someone signed out", async () => {
+    const webRoot = mkdtempSync(path.join(tmpdir(), "ww-web-"));
+    writeFileSync(path.join(webRoot, "index.html"), "<!doctype html><title>Watchwright</title>");
+    const store = openStore(":memory:", migrationsOf(BUILTIN_PLUGINS));
+    const app = await buildServer({ store, port: PORT, login: true, webRoot });
+    open.push({ app, store });
+    for (const url of ["/", "/index.html", "/some/page"]) {
+      const res = await app.inject({ method: "GET", url, headers: { host: HOST } });
+      expect(res.statusCode, url).toBe(200);
+      expect(res.body).toContain("<title>Watchwright</title>");
+    }
+    rmSync(webRoot, { recursive: true, force: true });
   });
 
   it("every API route says who may call it", async () => {

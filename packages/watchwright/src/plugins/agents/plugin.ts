@@ -70,6 +70,8 @@ export const agentsPlugin = definePlugin({
     defineAction<{ folder: string; agents?: AgentKind[]; mcp?: boolean; server?: string }>({
       name: "agents.install",
       pack: "none",
+      // It writes into a folder on the server's machine, which only admins may change.
+      access: "admin",
       title: "Put the Watchwright skill into a project for Claude Code, Codex or Cursor, and the MCP server into its settings (merged, never trimmed)",
       method: "POST",
       path: "/agents/install",

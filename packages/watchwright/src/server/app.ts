@@ -18,7 +18,6 @@ import { isAllowedHost, isAllowedOrigin, needsOriginCheck, publicAddresses } fro
 
 export const API_PREFIX = "/api/v1";
 
-const isApi = (url: string) => url === API_PREFIX || url.startsWith(`${API_PREFIX}/`) || url.startsWith(`${API_PREFIX}?`);
 
 export interface ServerOptions {
   store: Store;
@@ -70,6 +69,34 @@ export type RoutePack = "checked" | "none";
 
 const INTERNAL_HEADER = "x-watchwright-internal";
 
+/**
+ * What the web app's pages may load: only this server's own scripts, styles, videos and
+ * connections (WebSockets included), so text a run recorded can never run as script in the page.
+ * Inline styles stay (Vue's style bindings), pictures may come from https:// addresses (badges in
+ * a pack's README), and nothing frames the app from another site.
+ */
+export const APP_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
+/** Headers on every answer: no type guessing, no framing by other sites, no address sent to other sites. */
+const BASE_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "SAMEORIGIN",
+  "referrer-policy": "same-origin",
+};
+
 export async function buildServer({ store, port, webRoot, plugins = BUILTIN_PLUGINS, logger = false, prepare, stop, login = false, publicUrls = [], trustProxy = [] }: ServerOptions): Promise<FastifyInstance> {
   checkPlugins(plugins);
   const extra = publicAddresses(publicUrls);
@@ -101,7 +128,10 @@ export async function buildServer({ store, port, webRoot, plugins = BUILTIN_PLUG
       refused = errorBody("bad_host", extra.hosts.length > 0 ? "Requests must use this server's address." : "Requests must use 127.0.0.1, localhost or [::1] with this server's port.");
     } else if (needsOriginCheck(req.method, upgrade) && !isAllowedOrigin(req.headers.origin, port, extra)) {
       refused = errorBody("bad_origin", "Requests that change something must come from this server's own page.");
-    } else if (login && isApi(req.url)) {
+    } else if (login) {
+      // Every request that matched a route is checked, whatever its spelling: the router decodes the
+      // path, so a test on the raw URL would miss routes it still reaches. The web app's files are
+      // `public` and unknown paths go on to the not-found handler, so pages still load signed out.
       const no = checkLogin(req);
       if (no) {
         refused = errorBody(no.code, no.message);
@@ -123,6 +153,18 @@ export async function buildServer({ store, port, webRoot, plugins = BUILTIN_PLUG
       `HTTP/1.1 ${status} ${status === 401 ? "Unauthorized" : "Forbidden"}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(json)}\r\nConnection: close\r\n\r\n${json}`,
     );
     return reply;
+  });
+
+  app.addHook("onSend", async (req, reply, payload) => {
+    for (const [name, value] of Object.entries(BASE_HEADERS)) if (!reply.hasHeader(name)) reply.header(name, value);
+    if (!reply.hasHeader("content-security-policy")) {
+      const type = String(reply.getHeader("content-type") ?? "");
+      // The web app's pages get the app's policy; anything else (JSON, files) can't be framed by other sites.
+      // Playwright's trace viewer (its own page, under the API) keeps its own rules.
+      const page = type.startsWith("text/html") && !(req.routeOptions.url ?? "").startsWith(`${API_PREFIX}/trace-viewer/`);
+      reply.header("content-security-policy", page ? APP_CSP : "frame-ancestors 'self'");
+    }
+    return payload;
   });
 
   app.setErrorHandler((err: { statusCode?: number; code?: string; message: string; validation?: unknown }, _req, reply) => {
