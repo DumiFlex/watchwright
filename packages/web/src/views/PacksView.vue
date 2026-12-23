@@ -244,8 +244,9 @@ onBeforeUnmount(() => live?.close());
   gap: var(--space-4);
 }
 .pk {
-  display: grid;
-  align-content: start;
+  /* A column, so the buttons sit at the bottom of every card in a row, whatever its text. */
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -290,7 +291,8 @@ onBeforeUnmount(() => live?.close());
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
 }
 .acts a.btn {
   text-decoration: none;
