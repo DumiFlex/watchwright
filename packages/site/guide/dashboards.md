@@ -85,7 +85,7 @@ dashboards:
 | `user` | Users and admins who see the pack. |
 | `admin` | Admins. |
 
-Everything else is as in a `dashboard` block. A pack writes `dashboard` or `dashboards`, not both; `dashboard` is one dashboard called "Dashboard" for viewers (it can take a `name` and an `audience` too). In a `pack.ts` the list is the `dashboards` option.
+A pack with more than one dashboard you may see shows a row of them above the tiles, a globe on the public ones and a lock on those for users or admins; your browser remembers the one you picked last, per pack. Everything else is as in a `dashboard` block. A pack writes `dashboard` or `dashboards`, not both; `dashboard` is one dashboard called "Dashboard" for viewers (it can take a `name` and an `audience` too). In a `pack.ts` the list is the `dashboards` option.
 
 [Pack access](./safety#pack-access) comes first: someone who doesn't see a pack sees none of its dashboards. Within a pack, an audience is about what each person looks at first, not about secrets: anyone who sees a pack can open every run its tiles read. Without [login](./safety#login) everyone sees every dashboard.
 
@@ -173,11 +173,13 @@ A tile is its kind with a name (`metric: Load ms`) or `true` (`matrix: true`), p
 
 ## Customize on the page
 
-**Customize**, beside the range at the top of the dashboard, changes it without editing the pack: the runs the tiles read, the filters, the groups and their titles, and the tiles. Drag a tile by its grip to move it (or focus the grip and use the arrow keys), pick its width, and open it for its fields: its name, from the names the pack's tests and latest runs offer (or one typed, for a name no run has recorded yet), its title, its kind's own fields, which tests and runs it reads, and whether shares show it. **Add a tile** picks a kind first.
+**Customize**, beside the range at the top of the dashboard, changes the dashboard on show without editing the pack: its audience (and the name, for one made on the page), the runs the tiles read, the filters, the groups and their titles, and the tiles. Drag a tile by its grip to move it (or focus the grip and use the arrow keys), pick its width, and open it for its fields: its name, from the names the pack's tests and latest runs offer (or one typed, for a name no run has recorded yet), its title, its kind's own fields, which tests and runs it reads, and whether shares show it. **Add a tile** picks a kind first.
 
 **Save** keeps the change on the server, for everyone who opens the pack; the dashboard says it was changed on the page. The pack's own `dashboard` block stays as it is, and **Use the pack's** drops the change so the dashboard shows the pack's block again (or the default, for a pack without one). People with the viewer role see the dashboard but not Customize.
 
-With [login](./safety) on, only admins change what strangers see: the tiles marked public and the runs they read. A user's change can add, edit and move private tiles; a tile a user adds starts private, and saving a change that adds, edits or removes a public tile, or changes the range, is refused (`public_tiles_admin_only`). **Use the pack's** is refused the same way when it would change the public tiles.
+**+** beside Customize makes a **new dashboard** on the server: a name, who sees it, and what it starts from (empty, the default, or a copy of the one on show); it then opens in Customize. A dashboard made on the page is listed after the pack's own, can be renamed, and **Delete** in Customize removes it. A pack and its page have at most 10 dashboards together.
+
+With [login](./safety) on, only admins change what strangers see: a public dashboard (making, changing or deleting one, or moving one to or from `public`), and, on a pack without one, the tiles marked public and the runs they read. Nobody can give a dashboard an audience above their own role. The **public** switch on a tile shows only on the dashboard whose public tiles the public sees. A user's change can add, edit and move private tiles; a tile a user adds starts private, and saving a change that adds, edits or removes a public tile, or changes the range, is refused (`public_tiles_admin_only`). **Use the pack's** is refused the same way when it would change the public tiles.
 
 A change is kept as a `dashboard` block too, so the API takes the same thing: `POST /api/v1/packs/:id/dashboard` with `{ tiles }` or `{ groups }` saves one, and `DELETE` drops it. To keep a change for good, copy it into the pack.
 

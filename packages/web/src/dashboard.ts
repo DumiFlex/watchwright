@@ -56,7 +56,12 @@ export interface Tile {
   links?: DashLink[];
 }
 
+/** Who may see a dashboard (docs/plans/audience-dashboards.md). */
+export type Audience = "public" | "viewer" | "user" | "admin";
+
 export interface Dashboard {
+  name?: string;
+  audience?: Audience;
   runs: number;
   days?: number;
   filters: string[];
@@ -76,7 +81,25 @@ export interface TileGroupResult {
   tiles: TileResult[];
 }
 
-export interface DashboardReply {
+/** One of a pack's dashboards, as `GET /packs/:id/dashboards` lists it. */
+export interface DashboardBoard {
+  name: string;
+  audience: Audience;
+  /** From the pack's file, the default (a pack without its own), or made on the page. */
+  origin: "pack" | "default" | "made";
+  /** A pack's one changed on the page. */
+  changed: boolean;
+  /** The public sees it as a whole. */
+  isPublic: boolean;
+  /** The public sees its tiles marked public. */
+  publicTiles: boolean;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface DashboardReply extends DashboardBoard {
+  /** Every dashboard of the pack the person may see, in order. */
+  boards: DashboardBoard[];
   dashboard: Dashboard;
   source: "override" | "pack" | "default";
   packHasOwn: boolean;

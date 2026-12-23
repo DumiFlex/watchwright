@@ -28,7 +28,7 @@ An admin can turn on a status page at `#/status` in **Admin › Sharing**:
 
 For each pack the page shows how its latest run went (passed, failed and broken attempts, when it ran, how long it took) and a row of its last 20 runs, one mark each, colored by how it went. It updates every minute.
 
-With **Packs show their dashboards** on (the default), each pack also shows its [public dashboard](./dashboards#what-the-public-sees): the one with `audience: public` (an admin picks which, under the pack, when it has several), or, for a pack without one, the public tiles of its dashboard, where a tile with `public: false` never shows. Links and the waiting-for-review tile never show, since they need an account. Tiles that show what runs made (screenshots, outputs, failures, lowest scores) show only while **Runs open read-only** is on.
+With **Packs show their dashboards** on (the default), each pack also shows its [public dashboard](./dashboards#what-the-public-sees): the one with `audience: public` (when a pack has several, **Dashboard of …** under the switch picks which), or, for a pack without one, the public tiles of its dashboard, where a tile with `public: false` never shows. Links and the waiting-for-review tile never show, since they need an account. Tiles that show what runs made (screenshots, outputs, failures, lowest scores) show only while **Runs open read-only** is on.
 
 With **Runs open read-only** on, each run on the page opens like a share link, without traces and network files, and anonymous reviewers. With it off, the page shows only the marks, numbers and tiles.
 

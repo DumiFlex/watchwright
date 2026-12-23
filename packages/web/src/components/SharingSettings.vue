@@ -2,7 +2,8 @@
 // Admin > Sharing (users see their links on Settings): every share link that still works, to take back; and, for admins, the
 // public dashboard at #/status, which shows the latest runs of the packs they pick to anyone
 // who can reach the server (docs/plans/self-hosting.md, section 4).
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import type { DashboardBoard } from "../dashboard";
 import { Copy, Trash2 } from "../icons";
 import { getJson, sendJson, type DashboardSettings, type Pack, type ShareLink } from "../api";
 import { ago } from "../format";
@@ -13,13 +14,30 @@ import { toast } from "../toasts";
 import { vTip } from "../tooltip";
 import CodeView from "./CodeView.vue";
 import MultiSelect from "./MultiSelect.vue";
+import SelectMenu from "./SelectMenu.vue";
 import StatusChip from "./StatusChip.vue";
 import TextField from "./TextField.vue";
 import ToggleSwitch from "./ToggleSwitch.vue";
 
 const links = ref<ShareLink[]>([]);
 const packs = ref<Pack[]>([]);
-const dash = ref<DashboardSettings>({ on: false, packs: [], linkRuns: false, title: "", tiles: true });
+const dash = ref<DashboardSettings>({ on: false, packs: [], linkRuns: false, title: "", tiles: true, boards: {} });
+/** The public dashboards of each chosen pack, to pick one where a pack has several. */
+const publicBoards = ref<Record<string, DashboardBoard[]>>({});
+watch(
+  () => [...dash.value.packs],
+  async (ids) => {
+    for (const id of ids) {
+      if (publicBoards.value[id]) continue;
+      const res = await getJson<DashboardBoard[]>(`/api/v1/packs/${id}/dashboards`);
+      if (res.ok) publicBoards.value = { ...publicBoards.value, [id]: res.data.filter((b) => b.isPublic) };
+    }
+  },
+);
+const picks = computed(() => dash.value.packs.filter((id) => (publicBoards.value[id]?.length ?? 0) > 1));
+const pickOf = (id: string) => dash.value.boards[id] ?? publicBoards.value[id]?.[0]?.name ?? "";
+const setPick = (id: string, name: string) => (dash.value = { ...dash.value, boards: { ...dash.value.boards, [id]: name } });
+const packName = (id: string) => packs.value.find((p) => p.id === id)?.name ?? id;
 const loaded = ref(false);
 const busy = ref(false);
 const statusUrl = `${location.origin}/${href({ name: "status" })}`;
@@ -32,7 +50,7 @@ onMounted(async () => {
   void loadLinks();
   if (!can("admin")) return;
   const [d, p] = await Promise.all([getJson<DashboardSettings>("/api/v1/shares/dashboard"), getJson<Pack[]>("/api/v1/packs")]);
-  if (d.ok) dash.value = d.data;
+  if (d.ok) dash.value = { ...d.data, boards: d.data.boards ?? {} };
   if (p.ok) packs.value = p.data;
   loaded.value = d.ok;
 });
@@ -93,7 +111,13 @@ const linkText = (l: ShareLink) => [`made ${ago(l.createdAt)}${l.createdBy ? ` b
       <ToggleSwitch id="dash-runs" v-model="dash.linkRuns">Runs open read-only</ToggleSwitch>
       <p class="muted small">Each run on the page opens like a share link, with its results, screenshots and video. Traces and network files stay private.</p>
       <ToggleSwitch id="dash-tiles" v-model="dash.tiles">Packs show their dashboards</ToggleSwitch>
-      <p class="muted small">Each pack shows the tiles of its dashboard that are public (a tile with <code>public: false</code> never shows). Screenshots, outputs and failures show only while runs open read-only.</p>
+      <p class="muted small">Each pack shows its public dashboard, or, without one, the tiles of its dashboard that are public (a tile with <code>public: false</code> never shows). Screenshots, outputs and failures show only while runs open read-only.</p>
+      <div v-if="dash.tiles && picks.length" class="fields picks">
+        <div v-for="id in picks" :key="id" class="fld">
+          <label :for="`dash-board-${id}`" class="lbl small">Dashboard of {{ packName(id) }}</label>
+          <SelectMenu :id="`dash-board-${id}`" :model-value="pickOf(id)" :options="(publicBoards[id] ?? []).map((b) => ({ value: b.name, label: b.name }))" @update:model-value="(v: string) => setPick(id, v)" />
+        </div>
+      </div>
       <div>
         <button type="submit" class="btn primary" :disabled="busy">Save</button>
       </div>

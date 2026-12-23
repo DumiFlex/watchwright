@@ -2,12 +2,14 @@
 // Customize: change what a pack's dashboard shows without editing the pack. A drawer with the
 // runs the tiles read, the filters, and the groups of tiles: drag a tile to move it, pick its
 // width, open it for its fields, add one from the kinds. Save keeps the change on the server
-// (the pack's own block stays as it is); "Use the pack's" drops it again.
+// (the pack's own block stays as it is); "Use the pack's" drops it again. At the top, the
+// dashboard's name (made on the page only) and who sees it; a dashboard made here can be deleted.
 import { computed, ref, useId, watch } from "vue";
 import { getJson, sendJson } from "../api";
-import type { Dashboard, DashboardReply, Tile, TileType } from "../dashboard";
-import { KINDS, NO_NAMES, argOptions, cloneTile, kindOf, newTile, tileLabel, toSave, type DashboardNames } from "../dashedit";
+import type { Audience, Dashboard, DashboardReply, Tile, TileType } from "../dashboard";
+import { AUDIENCES, KINDS, NO_NAMES, argOptions, audienceRefusal, cloneTile, kindOf, newTile, tileLabel, toSave, type DashboardNames } from "../dashedit";
 import { ChevronDown, ChevronUp, Plus, RotateCcw, Trash2 } from "../icons";
+import ModalDialog from "./ModalDialog.vue";
 import { can } from "../session";
 import { toast } from "../toasts";
 import { vTip } from "../tooltip";
@@ -22,7 +24,8 @@ import TextField from "./TextField.vue";
 
 const props = defineProps<{ packId: string; reply: DashboardReply }>();
 const open = defineModel<boolean>({ default: false });
-const emit = defineEmits<{ saved: [] }>();
+/** `name`: the dashboard to show next (it was renamed, or deleted: the first). */
+const emit = defineEmits<{ saved: [name?: string] }>();
 const id = useId();
 
 interface Row {
@@ -46,6 +49,9 @@ const adding = ref<number | null>(null);
 const addKind = ref<TileType>("metric");
 const saving = ref(false);
 const problems = ref<string[]>([]);
+const name = ref("");
+const audience = ref<Audience>("viewer");
+const deleting = ref(false);
 
 function start(d: Dashboard) {
   groups.value = d.groups.map((g) => ({ key: nextKey++, title: g.title ?? "", rows: g.tiles.map((t) => ({ key: nextKey++, tile: cloneTile(t) })) }));
@@ -54,6 +60,8 @@ function start(d: Dashboard) {
   runs.value = d.runs;
   days.value = d.days ?? 7;
   filters.value = [...d.filters];
+  name.value = props.reply.name;
+  audience.value = props.reply.audience;
   editing.value = null;
   adding.value = null;
   problems.value = [];
@@ -65,6 +73,13 @@ watch(open, async (o) => {
   if (res.ok) names.value = res.data;
 });
 
+const made = computed(() => props.reply.origin === "made");
+// Every audience the person may give, plus the one it has now (so it shows even when it isn't theirs to pick).
+const audienceOptions = computed(() => AUDIENCES.filter((a) => a.value === props.reply.audience || audienceRefusal(a.value, can) === null).map((a) => ({ value: a.value, label: a.label })));
+const audienceAbout = computed(() => AUDIENCES.find((a) => a.value === audience.value)!.about);
+// Only admins move a dashboard to or from public.
+const audienceLocked = computed(() => props.reply.audience === "public" && !can("admin"));
+const publicSwitch = computed(() => props.reply.publicTiles && audience.value === "viewer");
 const draft = computed<Dashboard>(() => ({
   runs: runs.value,
   ...(rangeBy.value === "days" ? { days: days.value } : {}),
@@ -95,7 +110,7 @@ function addTile(gi: number) {
   const first = argOptions(kind, names.value).find((o) => o.value !== "");
   const arg: string | true = kind.arg === "none" || kind.anyAllowed ? true : kind.arg === "markdown" ? "Write what this pack checks, and who to ask." : (first?.value ?? true);
   // Only admins change what the public status page shows, so anyone else's new tiles stay private.
-  const row = { key: nextKey++, tile: { ...newTile(kind.type, arg), ...(can("admin") ? {} : { public: false }) } };
+  const row = { key: nextKey++, tile: { ...newTile(kind.type, arg), ...(can("admin") || !publicSwitch.value ? {} : { public: false }) } };
   const g = groups.value[gi]!;
   g.rows = [...g.rows, row];
   adding.value = null;
@@ -120,7 +135,9 @@ function moveGroup(gi: number, by: -1 | 1) {
 async function save() {
   saving.value = true;
   problems.value = [];
-  const res = await sendJson<DashboardReply>(`/api/v1/packs/${props.packId}/dashboard`, toSave(draft.value));
+  const renamed = made.value && name.value.trim() !== props.reply.name ? name.value.trim() : undefined;
+  const body = { name: props.reply.name, ...(renamed ? { rename: renamed } : {}), ...(audience.value !== props.reply.audience ? { audience: audience.value } : {}), ...toSave(draft.value) };
+  const res = await sendJson<DashboardReply>(`/api/v1/packs/${props.packId}/dashboard`, body);
   saving.value = false;
   if (!res.ok) {
     const detail = res.error.detail as { problems?: string[] } | undefined;
@@ -129,27 +146,55 @@ async function save() {
   }
   open.value = false;
   toast("Dashboard saved");
-  emit("saved");
+  emit("saved", renamed);
 }
 async function usePacks() {
   saving.value = true;
-  const res = await sendJson<DashboardReply>(`/api/v1/packs/${props.packId}/dashboard`, {}, "DELETE");
+  const res = await sendJson<DashboardReply>(`/api/v1/packs/${props.packId}/dashboard?name=${encodeURIComponent(props.reply.name)}`, {}, "DELETE");
   saving.value = false;
   if (!res.ok) return void (problems.value = [res.error.message]);
   open.value = false;
   toast(props.reply.packHasOwn ? "The dashboard is the pack's own again" : "The dashboard is the default again");
   emit("saved");
 }
+async function remove() {
+  saving.value = true;
+  const res = await sendJson<DashboardReply>(`/api/v1/packs/${props.packId}/dashboard?name=${encodeURIComponent(props.reply.name)}`, {}, "DELETE");
+  saving.value = false;
+  deleting.value = false;
+  if (!res.ok) return void (problems.value = [res.error.message]);
+  open.value = false;
+  toast(`Deleted ${props.reply.name}`);
+  emit("saved", res.data.name);
+}
 </script>
 
 <template>
-  <SideDrawer v-model="open" heading="Customize the dashboard" width="560px">
+  <SideDrawer v-model="open" :heading="reply.boards.length > 1 ? `Customize ${reply.name}` : 'Customize the dashboard'" width="560px">
     <div class="de">
-      <p class="muted small">
-        Changes are kept on this server for everyone who opens the pack. The pack's own <code>dashboard:</code> block stays as it is{{ reply.source === "override" ? "; Use the pack's brings it back" : "" }}.
+      <p v-if="made" class="muted small">This dashboard was made on this page and is kept on this server for everyone it is for.</p>
+      <p v-else class="muted small">
+        Changes are kept on this server for everyone who opens the pack. The pack's own dashboard stays as it is in its file{{ reply.changed ? "; Use the pack's brings it back" : "" }}.
       </p>
 
-      <p v-if="!can('admin')" class="muted small">Only admins change what the public status page and shares show: the tiles marked public and the runs they read. Tiles you add stay private.</p>
+      <p v-if="!can('admin') && (publicSwitch || reply.isPublic)" class="muted small">
+        {{ reply.isPublic ? "Only admins change a public dashboard: the status page and shared runs show it." : "Only admins change what the public status page and shares show: the tiles marked public and the runs they read. Tiles you add stay private." }}
+      </p>
+      <section class="part" aria-labelledby="de-who">
+        <h3 id="de-who" class="label">Name and audience</h3>
+        <div class="who">
+          <div class="fld">
+            <label :for="`${id}-name`" class="lbl small">Name</label>
+            <TextField :id="`${id}-name`" v-model="name" :disabled="!made" />
+          </div>
+          <div class="fld">
+            <label :for="`${id}-aud`" class="lbl small">Who sees it</label>
+            <SelectMenu :id="`${id}-aud`" v-model="audience" :options="audienceOptions" :disabled="audienceLocked" />
+          </div>
+        </div>
+        <p class="muted small">{{ audienceAbout }}.{{ made ? "" : " A dashboard from the pack keeps its name; rename it in the pack's file." }}</p>
+        <p class="muted small">Anyone who sees the pack can still open the runs a dashboard reads: who sees it is about what each person looks at, not about secrets.</p>
+      </section>
       <section class="part" aria-labelledby="de-range">
         <h3 id="de-range" class="label">Runs the tiles read</h3>
         <div class="range">
@@ -190,7 +235,7 @@ async function usePacks() {
               <SelectMenu :model-value="item.tile.width" :options="WIDTHS" :aria-label="`Width of ${tileLabel(item.tile)}`" class="wsel" @update:model-value="(w: number) => setTile(g, item, { ...item.tile, width: w })" />
               <button v-tip="'Remove the tile'" type="button" class="btn icon" :aria-label="`Remove ${tileLabel(item.tile)}`" @click="removeTile(g, item)"><Trash2 :size="15" /></button>
             </div>
-            <DashboardTileFields v-if="editing === item.key" class="tfields" :model-value="item.tile" :names="names" :groups="groupTitles" :group="gi" @update:model-value="(t: Tile) => setTile(g, item, t)" @move="(to: number) => moveTile(gi, item, to)" />
+            <DashboardTileFields v-if="editing === item.key" class="tfields" :model-value="item.tile" :names="names" :groups="groupTitles" :group="gi" :public-switch="publicSwitch" @update:model-value="(t: Tile) => setTile(g, item, t)" @move="(to: number) => moveTile(gi, item, to)" />
           </template>
         </SortableList>
         <div v-if="adding === gi" class="adder">
@@ -213,13 +258,23 @@ async function usePacks() {
       </div>
     </div>
     <template #actions>
-      <button v-if="reply.source === 'override'" v-tip="reply.packHasOwn ? 'Drop the changes made here: show the pack\'s own dashboard' : 'Drop the changes made here: show the default'" type="button" class="btn reset" :disabled="saving" @click="usePacks">
+      <button v-if="made" type="button" class="btn danger reset" :disabled="saving" @click="deleting = true"><Trash2 :size="15" /> Delete</button>
+      <button v-else-if="reply.changed" v-tip="reply.packHasOwn ? 'Drop the changes made here: show the pack\'s own dashboard' : 'Drop the changes made here: show the default'" type="button" class="btn reset" :disabled="saving" @click="usePacks">
         <RotateCcw :size="15" /> {{ reply.packHasOwn ? "Use the pack's" : "Use the default" }}
       </button>
       <button type="button" class="btn" @click="open = false">Cancel</button>
       <button type="button" class="btn primary" :disabled="saving" @click="save">{{ saving ? "Saving…" : "Save" }}</button>
     </template>
   </SideDrawer>
+  <ModalDialog v-model="deleting" heading="Delete this dashboard?">
+    <p>
+      <strong>{{ reply.name }}</strong> goes for everyone it was for. Its runs and their results stay. This can't be undone.
+    </p>
+    <template #actions>
+      <button type="button" class="btn" @click="deleting = false">Cancel</button>
+      <button type="button" class="btn danger" :disabled="saving" @click="remove">Delete</button>
+    </template>
+  </ModalDialog>
 </template>
 
 <style scoped>
@@ -237,6 +292,16 @@ p {
 }
 .part h3 {
   margin: 0;
+}
+.who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+}
+.fld {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .range {
   display: flex;
@@ -340,6 +405,9 @@ p {
   padding-left: var(--space-5);
 }
 @media (max-width: 640px) {
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* The name gets its own line; width and remove sit under it. */
   .trow {
     flex-wrap: wrap;

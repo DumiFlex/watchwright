@@ -462,8 +462,10 @@ export interface DashboardSettings {
   packs: string[];
   linkRuns: boolean;
   title: string;
-  /** Each pack shows its dashboard's public tiles. */
+  /** Each pack shows its public dashboard (or its dashboard's public tiles). */
   tiles: boolean;
+  /** Which public dashboard a pack shows, by pack id, when it has more than one. */
+  boards: Record<string, string>;
 }
 
 /** The public dashboard (`GET /public/status`): each pack's latest runs, newest first. */

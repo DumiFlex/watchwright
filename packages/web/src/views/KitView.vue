@@ -35,6 +35,7 @@ import GroupsField from "../components/GroupsField.vue";
 import NumberInput from "../components/NumberInput.vue";
 import ProgressBar from "../components/ProgressBar.vue";
 import RadioGroup from "../components/RadioGroup.vue";
+import SegmentedControl from "../components/SegmentedControl.vue";
 import RangeSlider from "../components/RangeSlider.vue";
 import ScoreInput from "../components/ScoreInput.vue";
 import SelectMenu from "../components/SelectMenu.vue";
@@ -74,6 +75,12 @@ const note2 = ref("Drag the corner, or focus it and press the arrows. Double-cli
 const checked = ref(true);
 const unchecked = ref(false);
 const browser = ref<"chromium" | "firefox" | "webkit">("firefox");
+const board = ref("Team");
+const boards = [
+  { value: "Team", label: "Team" },
+  { value: "Health", label: "Health", icon: icons.Lock, tip: "For users and admins" },
+  { value: "Public", label: "Public", icon: icons.Globe, tip: "Public: the status page and shared runs show it" },
+];
 const trace = ref("problems");
 const live = ref(true);
 const quiet = ref(false);
@@ -113,6 +120,16 @@ const lastRow = ref("");
 const dashEditor = ref(false);
 const kitReply: DashboardReply = {
   dashboard: { runs: 20, filters: [], groups: [{ title: "At a glance", tiles: KIT_TILES.slice(0, 4).map((t) => t.tile) }, { title: "To look at", tiles: KIT_TILES.slice(13, 16).map((t) => t.tile) }] },
+  name: "Team",
+  audience: "viewer",
+  origin: "pack",
+  changed: true,
+  isPublic: false,
+  publicTiles: true,
+  boards: [
+    { name: "Team", audience: "viewer", origin: "pack", changed: true, isPublic: false, publicTiles: true, updatedBy: "kit", updatedAt: null },
+    { name: "Public", audience: "public", origin: "made", changed: true, isPublic: true, publicTiles: false, updatedBy: "kit", updatedAt: null },
+  ],
   source: "override",
   packHasOwn: true,
   updatedBy: "kit",
@@ -484,6 +501,10 @@ const traces = [
           <SelectMenu id="k-browser" v-model="browser" :options="browsers" />
           <span class="lbl">Radio group, inline</span>
           <RadioGroup v-model="browser" :options="browsers" label="Browser" inline />
+        </div>
+        <div class="item">
+          <span class="lbl">Segmented control</span>
+          <SegmentedControl v-model="board" :options="boards" label="Dashboards" />
         </div>
         <div class="item wide">
           <label for="k-tests">Multi-select, grouped</label>
