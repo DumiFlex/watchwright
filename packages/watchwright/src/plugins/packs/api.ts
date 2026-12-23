@@ -363,6 +363,8 @@ export interface PackOptions {
   rubric?: readonly RubricCriterion[];
   /** What the pack's dashboard shows (see the Dashboards guide): `{ tiles }` or `{ groups }`, with `runs`, `days`, `filters`. */
   dashboard?: DashboardInput;
+  /** Several dashboards, each with a `name` and an `audience` (public, viewer, user, admin), instead of `dashboard`. */
+  dashboards?: DashboardInput[];
   /** What shares and the public status page leave out: `{ texts: false, metrics: false, reviews: false, outputs: [names] }`. */
   share?: ShareOptions;
 }

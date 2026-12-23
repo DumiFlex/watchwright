@@ -8,7 +8,9 @@ import { videoMode, type FlagKind, type ParamDef, type TestDefinition, type Vide
 import { currentStamp, findPackFile, loadPack, PACK_FILES, packChanged, PackLoadError, type LoadedPack } from "./loader.js";
 import { checkTests, paramType, parentsOf } from "./order.js";
 import { rubricFor, type Criterion, type RubricCriterion } from "./rubric.js";
-import { readDashboard, readShare, type Dashboard, type ShareOptions } from "./dashboard.js";
+import { DEFAULT_NAME, readDashboards, readShare, type Dashboard, type ShareOptions } from "./dashboard.js";
+
+const withName = (d: Dashboard): Dashboard => ({ ...d, name: d.name ?? DEFAULT_NAME, audience: d.audience ?? "viewer" });
 
 export interface PackTestSummary {
   id: string;
@@ -53,8 +55,10 @@ export interface PackSummary {
   run: PackRunDefaults;
   /** The pack's review criteria (tests may add or drop some; see each test's `rubric`). */
   rubric: Criterion[];
-  /** The pack's own `dashboard:` block, checked; null when it has none. */
+  /** The pack's own first dashboard (its `dashboard:` block, or the first of `dashboards:`), checked; null when it has none. */
   dashboard: Dashboard | null;
+  /** The pack's own dashboards (`dashboard:` or `dashboards:`), checked; empty when it has none. */
+  dashboards: Dashboard[];
   /** The pack's `share:` block; null when it has none. */
   share: ShareOptions | null;
   tests: PackTestSummary[];
@@ -366,7 +370,8 @@ export class PackRegistry {
         network: o.site.network ?? RUN_DEFAULTS.network,
       },
       rubric: rubricFor(o.rubric, undefined),
-      dashboard: readDashboard(o.dashboard, []),
+      dashboard: readDashboards(o.dashboard, o.dashboards, [])[0] ?? null,
+      dashboards: readDashboards(o.dashboard, o.dashboards, []),
       share: readShare(o.share, []),
       tests: pack.tests.map((t) => testSummary(t, o.rubric)),
       tasks: Object.entries(o.tasks ?? {}).map(([id, t]) => ({ id, title: t.title ?? id, description: t.description ?? null, readOnly: t.readOnly === true })),
@@ -398,7 +403,9 @@ export class PackRegistry {
       flags: s.flags ?? {},
       run: { ...RUN_DEFAULTS, ...s.run },
       rubric: s.rubric ?? rubricFor(undefined, undefined),
-      dashboard: s.dashboard ?? null,
+      // Summaries kept before named dashboards have only `dashboard`, without a name or audience.
+      dashboards: (s.dashboards ?? (s.dashboard ? [s.dashboard] : [])).map(withName),
+      dashboard: s.dashboard ? withName(s.dashboard) : null,
       share: s.share ?? null,
       tests: (s.tests ?? []).map((t) => ({ ...t, line: t.line ?? null, rubric: t.rubric ?? rubricFor(undefined, undefined) })),
       tasks: s.tasks ?? [],
