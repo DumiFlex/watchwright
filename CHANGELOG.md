@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.17.0](https://github.com/DumiFlex/watchwright/compare/v0.16.2...v0.17.0) (2026-12-23)
+
+
+### Features
+
+* several dashboards per pack, each with an audience (server) ([#266](https://github.com/DumiFlex/watchwright/issues/266)) ([ac12f3c](https://github.com/DumiFlex/watchwright/commit/ac12f3c3a6bac42fa739fea79043ac5b2c6ff160))
+* switch between a pack's dashboards, make new ones, pick the public one ([#267](https://github.com/DumiFlex/watchwright/issues/267)) ([ac9fcab](https://github.com/DumiFlex/watchwright/commit/ac9fcab6494d1f6e3453f95eb16a0c92db6eab61))
+
+
+### Bug Fixes
+
+* check MCP call_action input against the action's schema, and refuse fields an action doesn't take ([#269](https://github.com/DumiFlex/watchwright/issues/269)) ([614755b](https://github.com/DumiFlex/watchwright/commit/614755b4903733aa449a25b04c73f217b556a885))
+* harden the server for self-hosting ([#271](https://github.com/DumiFlex/watchwright/issues/271)) ([800f25e](https://github.com/DumiFlex/watchwright/commit/800f25ef93dfecfb61e9c419714c3387c0b74255))
+* layout defects found in a sweep of the web app ([#270](https://github.com/DumiFlex/watchwright/issues/270)) ([3698e4f](https://github.com/DumiFlex/watchwright/commit/3698e4fc5d278347ea2570951db7d00494cc40da))
+
 ## [0.16.2](https://github.com/DumiFlex/watchwright/compare/v0.16.1...v0.16.2) (2026-11-12)
 
 
