@@ -64,3 +64,27 @@ export function slotAt(x: number, width: number, n: number): number {
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Short labels for under a chart's columns, at most `max` characters each. Labels that all
+ * start the same ("Nightly run a", "Nightly run b") keep the part that tells them apart, with
+ * an ellipsis in front, rather than the shared start that is the same under every column.
+ */
+export function tickLabels(labels: readonly string[], max = 10): string[] {
+  const cut = (s: string) => (s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`);
+  if (labels.every((l) => l.length <= max)) return [...labels];
+  const distinct = [...new Set(labels)];
+  let common = 0;
+  if (distinct.length > 1) {
+    const first = distinct[0]!;
+    while (common < first.length && distinct.every((l) => l[common] === first[common])) common++;
+    // Back to the start of a word, so "Sweep run a" keeps "a", not half a word.
+    while (common > 0 && !/\s/.test(first[common - 1]!)) common--;
+  }
+  if (common === 0) return labels.map(cut);
+  return labels.map((l) => {
+    const rest = l.slice(common).trim();
+    if (!rest) return cut(l);
+    return rest.length + 1 <= max ? `…${rest}` : `…${rest.slice(0, max - 2).trimEnd()}…`;
+  });
+}

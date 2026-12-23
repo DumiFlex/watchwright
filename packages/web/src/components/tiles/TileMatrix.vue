@@ -89,6 +89,10 @@ table {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* One grid (no split) has the whole tile: titles get more of it before they cut off. */
+.grid-wrap:only-child .tname {
+  max-width: clamp(22ch, 40vw, 48ch);
+}
 .rcol {
   padding: 0;
 }

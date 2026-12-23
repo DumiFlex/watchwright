@@ -14,6 +14,8 @@ export interface BarSeries {
 }
 export interface BarItem {
   label: string;
+  /** A shorter label for under the column; the tooltip and the screen-reader table keep `label`. */
+  tick?: string;
   values: Readonly<Record<string, number>>;
 }
 
@@ -67,7 +69,7 @@ const columns = computed(() =>
 
 // Labels under the columns, thinned so they don't run into each other.
 const every = computed(() => {
-  const longest = Math.max(1, ...props.items.map((it) => it.label.length));
+  const longest = Math.max(1, ...props.items.map((it) => (it.tick ?? it.label).length));
   return Math.max(1, Math.ceil((longest * 6.5 + 8) / slot.value));
 });
 
@@ -107,7 +109,7 @@ const tipStyle = computed(() => {
         <rect v-if="hover !== null && columns[hover]" class="band" :x="axisW + hover * slot" :y="top" :width="slot" :height="plotH" />
         <g v-for="(c, i) in columns" :key="i">
           <path v-for="s in c.segs" :key="s.key" :class="`t-${s.tone}`" :d="s.d" />
-          <text v-if="i % every === 0" class="xlabel" :x="c.center" :y="height - 6" text-anchor="middle">{{ items[i]?.label }}</text>
+          <text v-if="i % every === 0" class="xlabel" :x="c.center" :y="height - 6" text-anchor="middle">{{ items[i]?.tick ?? items[i]?.label }}</text>
         </g>
         <rect class="hit" :x="axisW" :y="0" :width="plotW" :height="height" />
       </svg>
@@ -120,21 +122,24 @@ const tipStyle = computed(() => {
         </span>
       </div>
     </div>
-    <table class="sr-only">
-      <caption>{{ label }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Item</th>
-          <th v-for="s in series" :key="s.key" scope="col">{{ s.label }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(it, i) in items" :key="i">
-          <th scope="row">{{ it.label }}</th>
-          <td v-for="s in series" :key="s.key">{{ it.values[s.key] ?? 0 }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- A table can't be shrunk to 1px, so the hidden box is the wrapper: a bare sr-only table widens the page on phones. -->
+    <div class="sr-only">
+      <table>
+        <caption>{{ label }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th v-for="s in series" :key="s.key" scope="col">{{ s.label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(it, i) in items" :key="i">
+            <th scope="row">{{ it.label }}</th>
+            <td v-for="s in series" :key="s.key">{{ it.values[s.key] ?? 0 }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </figure>
 </template>
 

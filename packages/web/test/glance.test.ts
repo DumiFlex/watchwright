@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaPath, columnPath, compact, linePath, niceTicks, scale, slotAt } from "../src/chart";
+import { areaPath, columnPath, compact, linePath, niceTicks, scale, slotAt, tickLabels } from "../src/chart";
 
 describe("scale", () => {
   it("maps a domain onto a range", () => {
@@ -56,5 +56,21 @@ describe("slotAt", () => {
     expect(slotAt(250, 100, 4)).toBe(3);
     expect(slotAt(-5, 100, 4)).toBe(0);
     expect(slotAt(10, 100, 0)).toBe(-1);
+  });
+});
+
+describe("tickLabels", () => {
+  it("keeps short labels as they are", () => {
+    expect(tickLabels(["Mon", "Tue"])).toEqual(["Mon", "Tue"]);
+  });
+  it("keeps the part that tells labels with a shared start apart", () => {
+    expect(tickLabels(["Sweep run a", "Sweep run b", "Sweep run a"])).toEqual(["…a", "…b", "…a"]);
+    expect(tickLabels(["Nightly smoke on staging", "Nightly smoke on production"])).toEqual(["…staging", "…producti…"]);
+  });
+  it("cuts long labels that share nothing with an ellipsis", () => {
+    expect(tickLabels(["A very long label", "Another long one"])).toEqual(["A very lo…", "Another l…"]);
+  });
+  it("cuts the label itself when the labels are all the same", () => {
+    expect(tickLabels(["Same long label", "Same long label"])).toEqual(["Same long…", "Same long…"]);
   });
 });

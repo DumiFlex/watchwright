@@ -3,6 +3,7 @@
 // data. Outcomes, run times, a single number, a note and links are drawn here; the other kinds
 // have components of their own beside this one.
 import { computed } from "vue";
+import { tickLabels } from "../../chart";
 import { formatChange, formatValue, measureLabel, runName, type DashLink, type TileData, type TileResult } from "../../dashboard";
 import { duration, when } from "../../format";
 import { href } from "../../router";
@@ -41,9 +42,12 @@ const outcomeSeries = [
   { key: "broken", label: "Broken", tone: "warn" as const },
   { key: "skipped", label: "Skipped or stopped", tone: "muted" as const },
 ];
-const outcomeItems = computed(() =>
-  t.value.type === "outcome" ? as("outcome").runs.map((r) => ({ label: runName(r).slice(0, 10), values: { passed: r.counts.passed, failed: r.counts.failed, broken: r.counts.broken, skipped: r.counts.skipped + r.counts.stopped } })) : [],
-);
+const outcomeItems = computed(() => {
+  if (t.value.type !== "outcome") return [];
+  const runs = as("outcome").runs;
+  const ticks = tickLabels(runs.map((r) => runName(r)));
+  return runs.map((r, i) => ({ label: runName(r), tick: ticks[i] ?? runName(r), values: { passed: r.counts.passed, failed: r.counts.failed, broken: r.counts.broken, skipped: r.counts.skipped + r.counts.stopped } }));
+});
 
 const stat = computed(() => (t.value.type === "stat" ? as("stat") : null));
 const statVerdict = computed(() => {
