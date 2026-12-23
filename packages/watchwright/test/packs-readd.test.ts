@@ -78,7 +78,7 @@ describe("adding a removed pack again", () => {
 
     const again = (await h.api<PackJson>("POST", "/packs", { path: dir })).data;
     expect(again.id).toBe(first.id);
-    const runs = await h.api<{ id: string }[]>("GET", `/runs?packId=${first.id}`);
+    const runs = await h.api<{ id: string }[]>("GET", `/runs?pack=${first.id}`);
     expect(runs.data.map((r) => r.id)).toContain("aaaa0001");
 
     // Another pack already took the id: the re-added one gets a new id.

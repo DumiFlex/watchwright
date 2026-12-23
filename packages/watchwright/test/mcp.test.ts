@@ -145,6 +145,16 @@ describe("MCP server", () => {
       expect(JSON.parse(text(hidden))).toEqual({ hidden: true });
       const none = (await client.callTool({ name: "call_action", arguments: { name: "demo.nope" } })) as CallToolResult;
       expect(none.isError).toBe(true);
+      // Its input is checked against the action's schema, as the action's own tool and route check it.
+      const wrong = (await client.callTool({ name: "call_action", arguments: { name: "runs.list", input: { limit: 100000 } } })) as CallToolResult;
+      expect(wrong.isError).toBe(true);
+      expect(text(wrong)).toBe("invalid_input: input/limit must be <= 500");
+      const typed = (await client.callTool({ name: "call_action", arguments: { name: "demo.double", input: { n: "4" } } })) as CallToolResult;
+      expect(text(typed)).toBe("invalid_input: input/n must be number");
+      // A field the action doesn't take is refused, not dropped: through a tool too.
+      const extra = (await client.callTool({ name: "list_runs", arguments: { packId: "0000abcd" } })) as CallToolResult;
+      expect(extra.isError).toBe(true);
+      expect(text(extra)).toMatch(/^invalid_input: runs.list doesn't take the field "packId"\. It takes: .*\bpack\b/);
     });
   }
 
