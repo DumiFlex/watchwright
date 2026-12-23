@@ -110,13 +110,16 @@ describe.skipIf(!encoder)("a real live video stream", () => {
     const stopFirst = hub.watch("aaaaaaaa", (c) => first.push(c));
     frames.publish(frame(1, t0 + 40));
     for (let i = 0; i < 100 && first.length < 2; i++) await new Promise((r) => setTimeout(r, 50));
-    expect(first.map((c) => c.timestamp - t0)).toEqual([0, 40]);
-    const late: VideoChunk[] = [];
-    const stopLate = hub.watch("aaaaaaaa", (c) => late.push(c));
-    expect(late.map((c) => [c.timestamp - t0, c.key])).toEqual([
+    // A still page's last frame is sent again a few times (nudges, 50 ms apart), so on a slow
+    // machine a third chunk can already be in: only the first two are the published frames.
+    expect(first.slice(0, 2).map((c) => [c.timestamp - t0, c.key])).toEqual([
       [0, true],
       [40, false],
     ]);
+    const late: VideoChunk[] = [];
+    const stopLate = hub.watch("aaaaaaaa", (c) => late.push(c));
+    // The late viewer gets everything since the key frame, nudges included.
+    expect(late.map((c) => [c.timestamp, c.key])).toEqual(first.map((c) => [c.timestamp, c.key]));
     stopFirst();
     stopLate();
     hub.close();
