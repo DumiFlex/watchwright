@@ -848,8 +848,7 @@ const problemSpot = (p: string) => buildErrorSpot(p);
 .views {
   margin-left: var(--space-2);
 }
-.views :deep(.tabs),
-.views:deep(nav) {
+.views.tabbar {
   border-bottom: 0;
 }
 .grow {

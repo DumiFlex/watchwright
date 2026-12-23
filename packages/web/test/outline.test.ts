@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { jumps, markAmong, outlineTops, railPlace, type OutlineItem } from "../src/outline";
+import { jumps, jumpsShown, markAmong, outlineTops, railPlace, type OutlineItem } from "../src/outline";
 
 describe("railPlace", () => {
   it("puts the outline in the right margin when it fits", () => {
@@ -57,5 +57,21 @@ describe("dropdowns keep the page still", () => {
     const text = await readFile(new URL(`../src/components/${name}.vue`, import.meta.url), "utf8");
     expect(text).not.toMatch(/scrollIntoView\(/);
     expect(text).not.toMatch(/(button|list|menu)\.value\?\.focus\(\)/);
+  });
+});
+
+describe("jumpsShown", () => {
+  it("goes away while the page scrolls down", () => {
+    expect(jumpsShown(true, 40, false)).toBe(false);
+  });
+  it("comes back when the page scrolls up", () => {
+    expect(jumpsShown(false, -40, false)).toBe(true);
+  });
+  it("shows at the bottom of the page, where the page keeps room for it", () => {
+    expect(jumpsShown(false, 40, true)).toBe(true);
+  });
+  it("stays as it was for a tiny move or none", () => {
+    expect(jumpsShown(true, 2, false)).toBe(true);
+    expect(jumpsShown(false, 0, false)).toBe(false);
   });
 });

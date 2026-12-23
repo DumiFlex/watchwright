@@ -5,7 +5,7 @@
 // with no outline still get the jumps once they are long. See src/outline.ts.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ArrowDownToLine, ArrowUpToLine, TableOfContents } from "../icons";
-import { jumps, LAND_AT, markAmong, outline, outlineTops, railPlace } from "../outline";
+import { jumps, jumpsShown, LAND_AT, markAmong, NARROW, outline, outlineTops, railPlace } from "../outline";
 import { focusStill, openModals, useOutside, usePopup } from "../popup";
 import { sectionAt } from "../toc";
 import { vTip } from "../tooltip";
@@ -18,6 +18,9 @@ const top = ref(0);
 const height = ref(0);
 const pageRight = ref(0);
 const current = ref(0);
+// On a narrow window: whether the group shows now (see jumpsShown).
+const shown = ref(false);
+const narrow = computed(() => vw.value > 0 && vw.value <= NARROW);
 
 const items = computed(() => outline.value?.items ?? []);
 const hasOutline = computed(() => items.value.length >= 2);
@@ -31,8 +34,10 @@ function measure() {
   const root = document.documentElement;
   vw.value = root.clientWidth;
   vh.value = window.innerHeight;
+  const was = top.value;
   top.value = window.scrollY;
   height.value = root.scrollHeight;
+  shown.value = jumpsShown(shown.value, top.value - was, top.value + vh.value >= height.value - 2);
   pageRight.value = document.querySelector("main.page")?.getBoundingClientRect().right ?? vw.value;
   const list = items.value;
   if (!list.length) return;
@@ -122,7 +127,7 @@ onBeforeUnmount(() => {
       <button type="button" :disabled="!j.down" @click="toBottom"><ArrowDownToLine :size="14" /> To the bottom</button>
     </div>
   </nav>
-  <div v-else-if="floating" class="jumps" role="group" aria-label="Move around the page">
+  <div v-else-if="floating" class="jumps" :class="{ away: narrow && !shown && !menuOpen }" role="group" aria-label="Move around the page">
     <button
       v-if="hasOutline"
       ref="menuButton"
@@ -239,6 +244,23 @@ li button.on {
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius);
   box-shadow: 0 6px 20px rgb(0 0 0 / 14%);
+}
+/* Out of the way while a phone page scrolls down; back on scrolling up, at the bottom, or
+   when a keyboard reaches it. */
+.jumps {
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease;
+}
+.jumps.away:not(:focus-within) {
+  transform: translateY(calc(100% + var(--space-4)));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jumps {
+    transition: none;
+  }
 }
 .jb {
   display: grid;
