@@ -85,7 +85,7 @@ The tools are the [actions](./http-api) marked for agents; a tool's description 
 | `list_actions` | `core.actions` | Every action, for `call_action`. |
 | `call_action` | any | Calls an action by name with its input. |
 
-Answers are the action's data as JSON text. An error comes back as a tool error with its code and message (`not_found: No run with id …`), so the agent can read and fix it.
+Answers are the action's data as JSON text. An error comes back as a tool error with its code and message (`not_found: No run with id …`), so the agent can read and fix it. Input is checked against the action's schema, through `call_action` too, and a field the action doesn't take is refused (`invalid_input: runs.list doesn't take the field "packId". It takes: …`) rather than ignored.
 
 ## Exploring
 

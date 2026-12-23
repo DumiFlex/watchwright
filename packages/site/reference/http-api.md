@@ -3,6 +3,7 @@
 Everything the web page does goes through this API, so scripts and AI agents can do the same. All routes are under `http://127.0.0.1:7420/api/v1`.
 
 - JSON in and out. Success is `{ "data": … }`. Failure is `{ "error": { "code", "message", "detail"? } }` with a snake_case `code` and a matching HTTP status.
+- Input is checked against each action's schema (`GET /actions` lists them): a value that doesn't fit is 400 `invalid_input`, and so is a field the action doesn't take (`runs.start doesn't take the field "pauseOnBroke". It takes: …`), so a misspelled option isn't ignored without a word.
 - Requests must pass the [request guard](../guide/safety#who-can-reach-the-server): a loopback `Host` with the server's port, and for changes no `Origin` header or the server's own (scripts and agents send none).
 - With [login](../guide/safety#login) on, send an API token as `Authorization: Bearer <token>`; the web page uses its sign-in cookie. A call without them gets `401 sign_in_needed`, a call the role doesn't allow `403 not_allowed`. Each action lists its `access` level in `GET /actions`.
 - Send `x-watchwright-client: <name>` to be named as who started a run (default `api`). With login on, the person's name comes first: `Dumi via Claude Code`.

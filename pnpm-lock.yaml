@@ -68,6 +68,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       better-sqlite3:
         specifier: ^13.0.3
         version: 13.0.3
@@ -99,9 +102,6 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
-      ajv:
-        specifier: ^8.20.0
-        version: 8.20.0
       jose:
         specifier: ^6.2.13
         version: 6.2.15
