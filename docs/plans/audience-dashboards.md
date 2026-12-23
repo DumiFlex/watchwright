@@ -1,6 +1,6 @@
 # Dashboards for different audiences
 
-Status: planned. Decided in [research/teams-and-audience-dashboards.md](../research/teams-and-audience-dashboards.md) (question 1, "named dashboards with an audience"), after [pack access](pack-access.md) and the admin-only public tiles shipped.
+Status: built (server #266, web in this PR). Decided in [research/teams-and-audience-dashboards.md](../research/teams-and-audience-dashboards.md) (question 1, "named dashboards with an audience"), after [pack access](pack-access.md) and the admin-only public tiles shipped.
 
 A pack can have several dashboards. Each has a **name** and an **audience**: who may see it. One for the team with everything, one for the public with a few clear tiles, a "health" one for whoever watches the smoke runs. This is checked against `dev` as of December 2026: pack access, groups and the admin-only public part (`publicPart`, `public_tiles_admin_only`) are in.
 
@@ -85,7 +85,7 @@ dashboards:
 | `dashboards.reset` | `DELETE /packs/:id/dashboard?name=` | A pack's dashboard: drops the change. A made one: deletes it. |
 
 - `DASHBOARDS.show(packId, q, name?)` and a new `DASHBOARDS.forPublic(packId, q, pick?)` that answers the public dashboard with every tile public, or the fallback. Shares and the status page use `forPublic`.
-- `dashboards.changed` event on save, create and reset (`{ packId, name }`), so other open pages reload.
+- `dashboards.changed` event on save, create and reset (`{ packId, name, how, by }`), for alerts and agents.
 
 ## 7. Web
 
