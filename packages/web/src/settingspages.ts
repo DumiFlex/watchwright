@@ -51,7 +51,7 @@ export const SECTIONS: readonly SectionDef[] = [
   { id: "sharing", shared: true, label: "Sharing", where: shared("user"), group: "Sharing and alerts" },
   { id: "alerts", label: "Alerts", where: admin },
   { id: "storage", shared: true, label: "Storage", where: shared("user"), group: "This server" },
-  { id: "recent", shared: true, label: "Recent folders", where: shared("user") },
+  { id: "recent", label: "Recent folders", where: admin },
   { id: "server", label: "Server", where: admin },
 
   { id: "about", label: "About", where: mine },

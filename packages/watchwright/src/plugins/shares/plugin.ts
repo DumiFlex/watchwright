@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { ActionError, defineAction } from "../../actions/registry.js";
 import { definePlugin } from "../../core/plugin.js";
 import { serviceKey } from "../../core/services.js";
-import { contentTypeOf } from "../../jobs/recorder.js";
+import { contentTypeOf, fileCsp } from "../../jobs/recorder.js";
 import { errorBody } from "../../server/errors.js";
 import { DASHBOARDS } from "../dashboards/plugin.js";
 import type { ShareOptions } from "../packs/dashboard.js";
@@ -285,7 +285,7 @@ export const sharesPlugin = definePlugin({
         const abs = path.resolve(dataDir, ...rel.split("/"));
         if (!existsSync(abs) || !statSync(abs).isFile()) return reply.code(404).send(errorBody("not_found", "No such file."));
         const size = statSync(abs).size;
-        reply.type(contentTypeOf(abs)).header("cache-control", "private, max-age=300").header("accept-ranges", "bytes");
+        reply.type(contentTypeOf(abs)).header("content-security-policy", fileCsp(contentTypeOf(abs))).header("cache-control", "private, max-age=300").header("accept-ranges", "bytes");
         const range = byteRange(req.headers.range, size);
         if (range === "bad") return reply.code(416).header("content-range", `bytes */${size}`).send();
         if (!range) return reply.header("content-length", size).send(createReadStream(abs));

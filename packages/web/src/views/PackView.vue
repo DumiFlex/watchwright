@@ -104,7 +104,7 @@ const menu = computed(() => [
   { value: "download", label: "Download .zip" },
   ...(manageAccess.value ? [{ value: "access", label: "Who sees this pack…" }] : []),
   ...(can("admin") ? [{ value: "move", label: "Move to another folder…" }] : []),
-  { value: "remove", label: "Remove…", danger: true },
+  ...(can("admin") ? [{ value: "remove", label: "Remove…", danger: true }] : []),
 ]);
 function onMenu(v: string) {
   if (v === "download") window.location.href = `/api/v1/packs/${props.id}/download`;

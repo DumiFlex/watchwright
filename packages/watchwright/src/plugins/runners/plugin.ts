@@ -94,6 +94,7 @@ export const runnersPlugin = definePlugin({
       defineAction<{ name: string; allow?: string; server?: string }>({
         name: "runners.add",
         pack: "none",
+        access: "admin",
         title: "Add a runner: answers a pair code and the command to run on that machine (the code works once, for 15 minutes)",
         method: "POST",
         path: "/runners",
@@ -125,6 +126,7 @@ export const runnersPlugin = definePlugin({
       defineAction<{ id: string; server?: string }>({
         name: "runners.pair-code",
         pack: "none",
+        access: "admin",
         title: "A new pair code for a runner, to set it up on another machine or again (its current token keeps working until the code is used)",
         method: "POST",
         path: "/runners/:id/pair-code",
@@ -139,6 +141,7 @@ export const runnersPlugin = definePlugin({
       defineAction<{ id: string }>({
         name: "runners.remove",
         pack: "none",
+        access: "admin",
         title: "Remove a runner: it disconnects and its token stops working; a connected runner also removes itself from its machine (its token there and its start-up entry)",
         method: "DELETE",
         path: "/runners/:id",

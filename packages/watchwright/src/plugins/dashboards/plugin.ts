@@ -242,6 +242,9 @@ function checkAudience(user: CallUser | null | undefined, audience: Audience): v
 
 /** Whether the caller may see a dashboard; one they may not answers like one that doesn't exist. */
 const maysee = (user: CallUser | null | undefined, d: PackDashboard) => allows(levelOf(d.audience), user);
+/** A name already in use: named only to someone who sees that dashboard, so a name above the caller's role stays unknown. */
+const taken = (user: CallUser | null | undefined, clash: PackDashboard, name: string) =>
+  maysee(user, clash) ? new ActionError("name_taken", `This pack already has a dashboard called "${name}".`, 409) : new ActionError("name_taken", "That name can't be used for this pack's dashboards. Pick another.", 409);
 
 function notFound(name: string): ActionError {
   return new ActionError("not_found", `This pack has no dashboard called "${name}".`, 404);
@@ -404,7 +407,8 @@ export const dashboardsPlugin = definePlugin({
             const p = nameProblem(rename);
             if (p) throw new ActionError("bad_dashboard", `The name ${p}`, 400);
             newName = rename.trim();
-            if (!sameName(newName, d.name) && svc().store.list(pack).some((x) => sameName(x.name, newName))) throw new ActionError("name_taken", `This pack already has a dashboard called "${newName}".`, 409);
+            const clash = sameName(newName, d.name) ? undefined : svc().store.list(pack).find((x) => sameName(x.name, newName));
+            if (clash) throw taken(call.user, clash, newName);
           }
           const before = svc().store.list(pack);
           const after = before.map((x) => (x.name === d.name ? { ...x, name: newName, audience: next, dashboard: { ...read, name: newName, audience: next } } : x));
@@ -436,7 +440,8 @@ export const dashboardsPlugin = definePlugin({
           const p = nameProblem(name);
           if (p) throw new ActionError("bad_dashboard", `The name ${p}`, 400);
           const all = svc().store.list(pack);
-          if (all.some((x) => sameName(x.name, name))) throw new ActionError("name_taken", `This pack already has a dashboard called "${name.trim()}".`, 409);
+          const clash = all.find((x) => sameName(x.name, name));
+          if (clash) throw taken(call.user, clash, name.trim());
           if (all.length >= MAX_DASHBOARDS) throw new ActionError("too_many_dashboards", `A pack has at most ${MAX_DASHBOARDS} dashboards.`, 409);
           checkAudience(call.user, audience);
           let raw: Record<string, unknown>;

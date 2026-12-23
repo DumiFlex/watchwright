@@ -160,6 +160,10 @@ describe("dashboards made on the page", () => {
     expect((await call("POST", `/packs/${packId}/dashboards`, "uma", { name: "health" })).error?.code).toBe("name_taken");
     expect((await call("POST", `/packs/${packId}/dashboards`, "uma", { name: "Empty" })).data).toMatchObject({ dashboard: { groups: [{ tiles: [] }] } });
     expect((await call("POST", `/packs/${packId}/dashboards`, "uma", { name: "Std", from: "default" })).data).toMatchObject({ dashboard: { groups: [{ tiles: [{ type: "outcome" }, { type: "duration" }, { type: "failures" }] }] } });
+    // A name only an admin's dashboard has is refused without being named.
+    const hidden = await call("POST", `/packs/${packId}/dashboards`, "uma", { name: "admins" });
+    expect(hidden.error?.code).toBe("name_taken");
+    expect(hidden.error?.message).not.toMatch(/admins/i);
     // Copying one you can't see is "not found".
     expect((await call("POST", `/packs/${packId}/dashboards`, "uma", { name: "Copy", from: "Admins" })).status).toBe(404);
 

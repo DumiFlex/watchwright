@@ -62,7 +62,7 @@ export interface PackGuard {
   /** The pack a thing of this kind belongs to (`run`, `proposal`, …), or null when there's none. */
   packOf(kind: string, id: string): string | null;
   /** Whether an event belongs to a pack this caller can't see. */
-  hidesEvent(user: CallUser | null | undefined, e: { runId?: string | undefined; data: Record<string, unknown> }): boolean;
+  hidesEvent(user: CallUser | null | undefined, e: { type?: string; runId?: string | undefined; data: Record<string, unknown> }): boolean;
 }
 
 export interface Action<I = Record<string, unknown>, O = unknown> {

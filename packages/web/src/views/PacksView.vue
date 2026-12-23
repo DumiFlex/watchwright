@@ -107,7 +107,7 @@ async function onRemoved(p: Pack, deleted: boolean) {
 const menu = [
   { value: "download", label: "Download .zip" },
   ...(can("admin") ? [{ value: "move", label: "Move to another folder…" }] : []),
-  { value: "remove", label: "Remove…", danger: true },
+  ...(can("admin") ? [{ value: "remove", label: "Remove…", danger: true }] : []),
 ];
 function onMenu(p: Pack, v: string) {
   if (v === "download") window.location.href = `/api/v1/packs/${p.id}/download`;

@@ -15,7 +15,7 @@ It writes two things for each agent:
 - **The skill**: how to use Watchwright well. It covers the loop (explore, write, check, run, wait, read, fix) and the rules (bounded waits, don't touch other people's runs, ask before deleting), with the YAML steps and the command line as references.
 - **The MCP server** in the project's settings, so the agent gets Watchwright's tools.
 
-Claude Code reads both at once. Codex keeps MCP servers in its own settings, so `init-agent` prints the one line to run. **Settings > Agents > Add to a project…** does the same from the web page, with a folder browser. The details are in the [command line reference](../reference/cli#init-agent).
+Claude Code reads both at once. Codex keeps MCP servers in its own settings, so `init-agent` prints the one line to run. **Settings > Agents > Add to a project…** does the same from the web page, with a folder browser (with login on, for admins only, since it writes on the server's machine). The details are in the [command line reference](../reference/cli#init-agent).
 
 ## Connect by hand
 

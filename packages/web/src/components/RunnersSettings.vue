@@ -166,7 +166,7 @@ const until = computed(() => (pairing.value ? new Date(pairing.value.expiresAt).
           <span v-tip="when(r.online ? r.connectedAt : r.lastSeen)" class="muted small">{{ state(r) }}</span>
           <span class="muted small">May open {{ r.allow.join(", ") }}<template v-if="r.platform && r.version"> · {{ r.platform }}, Watchwright {{ r.version }}</template><template v-if="runsAs(r)"> · {{ runsAs(r) }}</template></span>
         </div>
-        <span v-if="can('user')" class="acts">
+        <span v-if="can('admin')" class="acts">
           <button v-tip="'A new pair code, to set it up again or on another machine'" type="button" class="ib" :aria-label="`New pair code for ${r.name}`" @click="newCode(r)"><Link :size="14" /></button>
           <button v-tip="'Remove this runner'" type="button" class="ib bad-hover" :aria-label="`Remove ${r.name}`" @click="doomed = r"><Trash2 :size="14" /></button>
         </span>
@@ -187,7 +187,7 @@ const until = computed(() => (pairing.value ? new Date(pairing.value.expiresAt).
       <p v-else class="muted small">Leave the terminal open. Ctrl+C stops it; <code>npx watchwright runner</code> alone starts it again.</p>
     </div>
 
-    <form v-if="can('user')" class="add" @submit.prevent="add">
+    <form v-if="can('admin')" class="add" @submit.prevent="add">
       <div class="fld">
         <label for="rn-name" class="lbl small">Name</label>
         <TextField id="rn-name" v-model="name" placeholder="Office PC" />
