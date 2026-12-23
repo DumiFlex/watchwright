@@ -78,7 +78,7 @@ describe("the dashboard block", () => {
       ),
     ).toBeNull();
     expect(problems).toEqual([
-      "`dashboard.rows` isn't a dashboard field (runs, days, filters, tiles, groups).",
+      "`dashboard.rows` isn't a dashboard field (name, audience, runs, days, filters, tiles, groups).",
       expect.stringContaining('`dashboard.tiles` entry 1 needs one kind (outcome, metric,'),
       "`dashboard.tiles` entry 2: `width` must be 1, 2, 3 or 4.",
       "`dashboard.tiles` entry 2: `of` must be mean, median, p90, sum, min, max, last.",

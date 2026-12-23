@@ -147,10 +147,16 @@ export const sharesPlugin = definePlugin({
             packs: { type: "array", items: { type: "string", pattern: "^[0-9a-f]{8}$" }, maxItems: 50 },
             linkRuns: { type: "boolean" },
             title: { type: "string", maxLength: 80 },
-            tiles: { type: "boolean", description: "Each pack shows its dashboard's public tiles." },
+            tiles: { type: "boolean", description: "Each pack shows its public dashboard (or its dashboard's public tiles)." },
+            boards: {
+              type: "object",
+              description: "Which public dashboard each pack shows, by pack id, when it has more than one (default its first).",
+              additionalProperties: { type: "string", minLength: 1, maxLength: 40 },
+            },
           },
         },
         handler: (input) => {
+          if (input.boards && (Object.keys(input.boards).length > 200 || Object.keys(input.boards).some((k) => !/^[0-9a-f]{8}$/.test(k)))) throw new ActionError("bad_input", "`boards` maps pack ids to dashboard names.", 400);
           const next = { ...dashboard(), ...input };
           next.title = next.title.trim();
           shares().setConfig("dashboard", next);
@@ -200,8 +206,8 @@ export const sharesPlugin = definePlugin({
     /** A pack's dashboard as a public place shows it; null without one (or without the dashboards plugin). */
     const tilesFor = (packId: string, where: PublicPlace, base: (runId: string) => string | null, run?: string) => {
       if (!services.has(DASHBOARDS) || !services.get(PACKS).get(packId)) return null;
-      const result = services.get(DASHBOARDS).show(packId, run ? { run } : {});
-      return publicGroups(result, where, shareOf(packId), base);
+      const result = services.get(DASHBOARDS).forPublic(packId, run ? { run } : {}, dashboard().boards[packId]);
+      return result ? publicGroups(result, where, shareOf(packId), base) : null;
     };
     /** A run's reviews as a share shows them: reviewers as "Reviewer 1", "Reviewer 2" (in the order they first reviewed in the run) unless the share names them. */
     const reviewsOf = (o: Opened, r: RunDetail, attemptId: string, testId: string) => {

@@ -22,6 +22,7 @@ export interface PackYaml {
   rubric?: RubricCriterion[];
   collectors?: CollectorEntry[];
   dashboard?: unknown;
+  dashboards?: unknown;
   share?: unknown;
   setup?: unknown[];
   teardown?: unknown[];
@@ -118,6 +119,7 @@ export const PACK_SHAPE: Shape = obj({
   rubric: list(CRITERION, "What reviewers score each attempt on."),
   collectors: list(COLLECTOR),
   dashboard: { t: "any", doc: "What the pack's dashboard shows: `tiles` (or `groups` of them), `runs`, `days` and `filters`. See the Dashboards guide." },
+  dashboards: { t: "any", doc: "Several dashboards instead of `dashboard`: a list, each with a `name`, an `audience` (public, viewer, user or admin) and its tiles. See the Dashboards guide." },
   share: { t: "any", doc: "What shares and the status page leave out: `texts: false`, `metrics: false`, `reviews: false`, `outputs: [names]`." },
   setup: { t: "steps", doc: "Steps run at each start of a run (new, resume, redo), before the first test." },
   teardown: { t: "steps", doc: "Steps run once when a run ends (finished, stopped, or setup failed)." },
