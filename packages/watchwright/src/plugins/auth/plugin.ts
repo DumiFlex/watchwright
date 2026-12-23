@@ -40,7 +40,19 @@ function sessionCookie(value: string, secure: boolean, maxAgeS: number): string 
   return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeS}${secure ? "; Secure" : ""}`;
 }
 
-const isHttps = (req: FastifyRequest) => req.protocol === "https";
+/** The hosts of the https:// public addresses (`watchwright.home.lan`). */
+function httpsHosts(urls: readonly string[]): Set<string> {
+  const hosts = new Set<string>();
+  for (const u of urls) {
+    try {
+      const url = new URL(u);
+      if (url.protocol === "https:") hosts.add(url.host.toLowerCase());
+    } catch {
+      // publicAddresses() refuses bad addresses at start.
+    }
+  }
+  return hosts;
+}
 
 const userOut = (u: UserInfo) => ({ id: u.id, name: u.name, displayName: u.displayName, role: u.role });
 
@@ -448,6 +460,11 @@ export const authPlugin = definePlugin({
     const state = states.get(ctx)!;
     const { store, throttle } = state;
     const on = ctx.services.get(LOGIN_OPTIONS).on;
+    // The browser reached us over HTTPS when the connection says so (or a trusted proxy does), or
+    // when it used an https:// public address: behind a proxy that isn't trusted the connection
+    // looks like plain HTTP, and the sign-in cookies must still be Secure there.
+    const secureHosts = httpsHosts(ctx.services.get(LOGIN_OPTIONS).publicUrls);
+    const isHttps = (req: FastifyRequest) => req.protocol === "https" || secureHosts.has((req.headers.host ?? "").toLowerCase());
     const signedIn = (req: FastifyRequest, reply: FastifyReply, user: UserInfo) => {
       const raw = store.startSession(user.id, req.headers["user-agent"]);
       reply.header("set-cookie", sessionCookie(raw, isHttps(req), SESSION_DAYS * 24 * 60 * 60));

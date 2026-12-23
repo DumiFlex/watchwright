@@ -1,3 +1,4 @@
+import { Ajv, type ValidateFunction } from "ajv";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { accessOfAction, allows, refusal, type Access, type CallUser } from "../core/access.js";
 import { errorBody } from "../server/errors.js";
@@ -62,7 +63,7 @@ export interface PackGuard {
   /** The pack a thing of this kind belongs to (`run`, `proposal`, …), or null when there's none. */
   packOf(kind: string, id: string): string | null;
   /** Whether an event belongs to a pack this caller can't see. */
-  hidesEvent(user: CallUser | null | undefined, e: { runId?: string | undefined; data: Record<string, unknown> }): boolean;
+  hidesEvent(user: CallUser | null | undefined, e: { type?: string; runId?: string | undefined; data: Record<string, unknown> }): boolean;
 }
 
 export interface Action<I = Record<string, unknown>, O = unknown> {
@@ -208,6 +209,43 @@ function checkPack(action: Action, input: Record<string, unknown>, guard: PackGu
     }
 }
 
+/**
+ * The fields of `sent` the schema doesn't name, as a message for the caller; null when there are
+ * none. The HTTP route would drop them without a word, so a misspelled option (`pauseOnBroke`)
+ * would be ignored and the call would do something else than asked.
+ */
+export function unknownFields(action: Pick<Action, "name">, schema: ObjectSchema, sent: unknown): string | null {
+  if (!sent || typeof sent !== "object" || Array.isArray(sent)) return null;
+  const extra = Object.keys(sent).filter((k) => !Object.hasOwn(schema.properties, k));
+  if (extra.length === 0) return null;
+  const known = Object.keys(schema.properties);
+  const names = extra.map((k) => `"${k.slice(0, 60)}"`).join(", ");
+  return `${action.name} doesn't take ${extra.length === 1 ? "the field" : "the fields"} ${names}. ${known.length ? `It takes: ${known.join(", ")}.` : "It takes no input."}`;
+}
+
+// Checks the input of calls that don't come through an HTTP route (the MCP server's tools), with
+// the rules the routes use, except that a value is never converted to another type (MCP input is
+// JSON, so "5" for a number is a mistake) and unknown fields are refused rather than dropped.
+const ajv = new Ajv({ useDefaults: true, coerceTypes: false, removeAdditional: false, allErrors: false, strict: false });
+const checkers = new WeakMap<Action, ValidateFunction>();
+
+/** Refuses input that doesn't fit the action's schema, the way its HTTP route would (`invalid_input`); fills defaults. */
+export function checkInput(action: Action, input: Record<string, unknown>): void {
+  const schema = action.input ?? { type: "object", properties: {} };
+  const unknown = unknownFields(action, schema, input);
+  if (unknown) throw new ActionError("invalid_input", unknown, 400);
+  let check = checkers.get(action);
+  if (!check) {
+    check = ajv.compile({ ...schema, additionalProperties: false });
+    checkers.set(action, check);
+  }
+  if (!check(input)) {
+    const e = check.errors?.[0];
+    const where = e ? `input${e.instancePath}` : "input";
+    throw new ActionError("invalid_input", `${where} ${e?.message ?? "isn't valid"}`, 400);
+  }
+}
+
 /** Mounts every action as a Fastify route: path parameters from the path, the rest from the query (GET) or body. */
 export function mountActions(app: FastifyInstance, actions: readonly Action[], gate: () => ActionGate | null = () => null, guard: () => PackGuard | null = () => null): void {
   for (const action of actions) {
@@ -224,8 +262,14 @@ export function mountActions(app: FastifyInstance, actions: readonly Action[], g
       schema,
       config: { access: accessOfAction(action), ...(action.pack ? { pack: action.pack === "none" ? "none" : "checked" } : {}) },
       // An empty POST (no body, no content type) is the same as `{}`.
-      preValidation: async (req) => {
+      preValidation: async (req, reply) => {
         if (req.body === undefined || req.body === null) req.body = {};
+        // Unknown fields are refused, not dropped, so a caller hears about a misspelled one. The web
+        // page's own bodies are left to the schema (it sends whole objects it read, extras and all).
+        const query = action.method === "GET" || action.method === "DELETE";
+        if (!query && req.headers["x-watchwright-client"] === "web") return;
+        const unknown = unknownFields(action, rest, query ? req.query : req.body);
+        if (unknown) return reply.code(400).send(errorBody("invalid_input", unknown));
       },
       handler: async (req: FastifyRequest, reply: FastifyReply) => {
         const merged = {

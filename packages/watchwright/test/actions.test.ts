@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
-import { ActionError, checkActions, defineAction } from "../src/actions/registry.js";
+import { ActionError, checkActions, checkInput, defineAction } from "../src/actions/registry.js";
 import { BUILTIN_PLUGINS } from "../src/core/builtin.js";
 import { definePlugin, migrationsOf } from "../src/core/plugin.js";
 import { buildServer } from "../src/server/app.js";
@@ -67,6 +67,48 @@ describe("actions", () => {
     expect(bad.json().error.code).toBe("invalid_input");
     const missing = await app.inject({ method: "POST", url: "/api/v1/echo", headers: { host: HOST }, payload: {} });
     expect(missing.json().error.code).toBe("invalid_input");
+  });
+
+  it("tells a caller about fields an action doesn't take instead of dropping them", async () => {
+    const app = await make();
+    const typo = await app.inject({ method: "POST", url: "/api/v1/echo", headers: { host: HOST }, payload: { text: "hi", txet: "x" } });
+    expect(typo.statusCode).toBe(400);
+    expect(typo.json().error).toEqual({ code: "invalid_input", message: 'echo.post doesn\'t take the field "txet". It takes: text.' });
+    const query = await app.inject({ url: "/api/v1/echo/abc?count=3", headers: { host: HOST } });
+    expect(query.statusCode).toBe(400);
+    expect(query.json().error.message).toBe('echo.get doesn\'t take the field "count". It takes: n, flag.');
+    const none = await app.inject({ method: "POST", url: "/api/v1/echo/empty", headers: { host: HOST }, payload: { a: 1, b: 2 } });
+    expect(none.json().error.message).toBe('echo.empty doesn\'t take the fields "a", "b". It takes no input.');
+    // The web page sends back whole objects it read; their extra fields are still dropped quietly.
+    const page = await app.inject({ method: "POST", url: "/api/v1/echo", headers: { host: HOST, "x-watchwright-client": "web" }, payload: { text: "hi", shown: true } });
+    expect(page.json()).toEqual({ data: { text: "hi" } });
+  });
+
+  it("checks input that comes without a route (MCP) as the route would, without converting types", () => {
+    const action = defineAction<{ id: string; n?: number }>({
+      name: "echo.check",
+      title: "Check",
+      method: "GET",
+      path: "/check/:id",
+      input: { type: "object", properties: { id: { type: "string", pattern: "^[a-z]+$" }, n: { type: "integer", minimum: 1, maximum: 5, default: 2 } }, required: ["id"] },
+      handler: (input) => input,
+    });
+    const ok: Record<string, unknown> = { id: "abc" };
+    checkInput(action, ok);
+    expect(ok).toEqual({ id: "abc", n: 2 });
+    const refused = (input: Record<string, unknown>) => {
+      try {
+        checkInput(action, input);
+        return null;
+      } catch (err) {
+        return err instanceof ActionError ? `${err.code} ${err.status}: ${err.message}` : String(err);
+      }
+    };
+    expect(refused({ id: "../x" })).toBe('invalid_input 400: input/id must match pattern "^[a-z]+$"');
+    expect(refused({ id: "abc", n: 50 })).toBe("invalid_input 400: input/n must be <= 5");
+    expect(refused({ id: "abc", n: "3" })).toBe("invalid_input 400: input/n must be integer");
+    expect(refused({})).toBe("invalid_input 400: input must have required property 'id'");
+    expect(refused({ id: "abc", m: 1 })).toBe('invalid_input 400: echo.check doesn\'t take the field "m". It takes: id, n.');
   });
 
   it("passes action errors through with their status and detail", async () => {

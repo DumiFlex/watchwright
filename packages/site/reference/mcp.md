@@ -68,7 +68,7 @@ The tools are the [actions](./http-api) marked for agents; a tool's description 
 | `test_format` | `packs.yaml-schema` | The JSON Schema of YAML tests. |
 | `start_run` | `runs.start` | Starts a run. The pack can be named by its id, its name or its folder. The answer ends with the run's page on this server ("Watch it live: …"), and the server's instructions give its web page address, so agents point people to the right port. |
 | `list_runs` | `runs.list` | Runs, newest first. |
-| `pack_dashboard` | `dashboards.get` | A pack's dashboard tiles with their numbers over the latest runs, to answer questions across runs (which setup scores best, what got slower, which tests flip). |
+| `pack_dashboard` | `dashboards.get` | A pack's dashboard tiles with their numbers over the latest runs, to answer questions across runs (which setup scores best, what got slower, which tests flip). `name` picks one of a pack's dashboards; the answer's `boards` lists them. |
 | `get_run` | `runs.summary` | A run in brief: status, counts and one line per attempt. |
 | `wait_for_run` | `runs.wait` | Waits up to 110 seconds for the run to end or pause; call again with the cursor. |
 | `control_run` | `runs.control` | Pause, resume, retry, skip, stop or stop now. |
@@ -85,7 +85,7 @@ The tools are the [actions](./http-api) marked for agents; a tool's description 
 | `list_actions` | `core.actions` | Every action, for `call_action`. |
 | `call_action` | any | Calls an action by name with its input. |
 
-Answers are the action's data as JSON text. An error comes back as a tool error with its code and message (`not_found: No run with id …`), so the agent can read and fix it.
+Answers are the action's data as JSON text. An error comes back as a tool error with its code and message (`not_found: No run with id …`), so the agent can read and fix it. Input is checked against the action's schema, through `call_action` too, and a field the action doesn't take is refused (`invalid_input: runs.list doesn't take the field "packId". It takes: …`) rather than ignored.
 
 ## Exploring
 

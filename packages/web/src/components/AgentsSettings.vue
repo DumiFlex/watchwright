@@ -8,7 +8,7 @@ import { getJson, sendJson } from "../api";
 import { ago, when } from "../format";
 import { Bot, FolderPlus, KeyRound } from "../icons";
 import { tildify } from "../paths";
-import { session } from "../session";
+import { can, session } from "../session";
 import { settings } from "../settings";
 import { toast } from "../toasts";
 import { vTip } from "../tooltip";
@@ -99,7 +99,7 @@ async function install() {
       </div>
     </div>
 
-    <div class="project">
+    <div v-if="can('admin')" class="project">
       <div>
         <h3 class="sub">Add to a project</h3>
         <p class="muted small">Writes the Watchwright skill where the agents look for skills in a project folder, and the MCP server into the project's settings. Or run <code class="nowrap">watchwright init-agent</code> in the folder.</p>

@@ -68,15 +68,18 @@ const hovered = computed(() => (hover.value === null ? undefined : dots.value[ho
         <span>{{ data.y.label }} <span class="num">{{ fy(hovered.y) }}</span></span>
         <span class="muted">{{ hovered.runs }} {{ hovered.runs === 1 ? "run" : "runs" }}</span>
       </div>
-      <table class="sr-only">
-        <caption>{{ label }}</caption>
-        <thead>
-          <tr><th scope="col">{{ data.by }}</th><th scope="col">{{ data.x.label }}</th><th scope="col">{{ data.y.label }}</th><th scope="col">Runs</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="d in data.points" :key="d.group"><th scope="row">{{ d.group }}</th><td>{{ fx(d.x) }}</td><td>{{ fy(d.y) }}</td><td>{{ d.runs }}</td></tr>
-        </tbody>
-      </table>
+      <!-- A table can't be shrunk to 1px, so the hidden box is the wrapper: a bare sr-only table widens the page on phones. -->
+      <div class="sr-only">
+        <table>
+          <caption>{{ label }}</caption>
+          <thead>
+            <tr><th scope="col">{{ data.by }}</th><th scope="col">{{ data.x.label }}</th><th scope="col">{{ data.y.label }}</th><th scope="col">Runs</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="d in data.points" :key="d.group"><th scope="row">{{ d.group }}</th><td>{{ fx(d.x) }}</td><td>{{ fy(d.y) }}</td><td>{{ d.runs }}</td></tr>
+          </tbody>
+        </table>
+      </div>
     </template>
   </figure>
 </template>

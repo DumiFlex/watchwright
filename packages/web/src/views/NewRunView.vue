@@ -809,6 +809,17 @@ useShortcut("Mod+Enter", () => !namingOpen.value && void start());
   gap: var(--space-2);
   max-height: calc(100vh - 56px - 2 * var(--space-4));
 }
+/* With the Back to top / To the bottom group in the corner, the card ends above it, so
+   the group never covers Start run. */
+@media (min-width: 961px) {
+  .ww-jumps .plan {
+    max-height: calc(100vh - 56px - 3 * var(--space-4) - 44px);
+  }
+  /* Before the card sticks, Start run sticks to the window's bottom edge: above the group too. */
+  .ww-jumps .go {
+    bottom: calc(44px + var(--space-4));
+  }
+}
 .card.plan > h2 {
   margin: 0;
 }

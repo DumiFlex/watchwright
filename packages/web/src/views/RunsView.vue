@@ -362,12 +362,14 @@ onBeforeUnmount(() => {
         <tbody>
           <tr v-for="r in runs" :key="r.id">
             <td class="c-run">
-              <a :href="`#/runs/${r.id}`" class="rname">{{ r.packName }}</a>
-              <span v-if="r.label" class="rlabel">{{ r.label }}</span>
-              <span class="muted num small">{{ r.id }}</span>
-              <span v-if="Object.keys(r.params).length" class="params small">
-                <code v-for="(v, k) in r.params" :key="k">{{ k }}={{ v }}</code>
-              </span>
+              <div class="rhead">
+                <a :href="`#/runs/${r.id}`" class="rname">{{ r.packName }}</a>
+                <span v-if="r.label" class="rlabel">{{ r.label }}</span>
+                <span class="muted num small">{{ r.id }}</span>
+                <span v-if="Object.keys(r.params).length" class="params small">
+                  <code v-for="(v, k) in r.params" :key="k">{{ k }}={{ v }}</code>
+                </span>
+              </div>
             </td>
             <td class="c-status"><StatusChip :status="r.status" /></td>
             <td class="c-res">
@@ -538,12 +540,16 @@ onBeforeUnmount(() => {
 .filters {
   display: flex;
   gap: var(--space-2);
+  max-width: 100%;
 }
+/* A long pack name can't push the status filter off the card. */
 .filters > :deep(*) {
   min-width: 160px;
+  max-width: 260px;
 }
 .filters > .search {
   min-width: 240px;
+  max-width: none;
 }
 .runs {
   width: 100%;
@@ -556,7 +562,8 @@ onBeforeUnmount(() => {
   font-size: 12px;
   padding: 4px 12px 6px 0;
 }
-.c-size {
+.c-size,
+.c-took {
   white-space: nowrap;
 }
 .runs td {
@@ -564,7 +571,9 @@ onBeforeUnmount(() => {
   border-top: var(--border-width) solid var(--line);
   vertical-align: middle;
 }
-.c-run {
+/* The flex box is a div inside the cell: a td set to flex stops being a table cell, and its
+   row lines then sit a pixel off the other columns'. */
+.rhead {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -656,6 +665,7 @@ onBeforeUnmount(() => {
   .filters > :deep(*) {
     flex: 1;
     min-width: 0;
+    max-width: none;
   }
   .filters > .search {
     flex-basis: 100%;

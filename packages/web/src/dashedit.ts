@@ -1,7 +1,7 @@
 // Changing a pack's dashboard on its page: what each kind of tile takes (its name and fields),
 // the names a pack's runs offer for them (GET /packs/:id/dashboard/names), and the way back from
 // a tile as the server reads it to the tile as a pack writes it, which is what a save sends.
-import { measureLabel, type Dashboard, type DashLink, type Tile, type TileType } from "./dashboard";
+import { measureLabel, type Audience, type Dashboard, type DashLink, type Tile, type TileType } from "./dashboard";
 
 /** Names a pack's tests and latest runs offer, for the pickers (GET /packs/:id/dashboard/names). */
 export interface DashboardNames {
@@ -178,4 +178,22 @@ export function toSave(d: Dashboard): Record<string, unknown> {
 /** A copy of a tile to edit (plain JSON, so it also copies the reactive tiles of the page). */
 export function cloneTile(t: Tile): Tile {
   return JSON.parse(JSON.stringify(t)) as Tile;
+}
+
+/** The audiences a dashboard can have, with what each means (docs/plans/audience-dashboards.md). */
+export const AUDIENCES: readonly { value: Audience; label: string; about: string }[] = [
+  { value: "public", label: "Public", about: "Everyone who sees the pack, and the public status page and shared runs" },
+  { value: "viewer", label: "Everyone signed in", about: "Everyone who sees the pack" },
+  { value: "user", label: "Users and admins", about: "People with the user or admin role who see the pack" },
+  { value: "admin", label: "Admins", about: "Only admins" },
+];
+
+export const audienceLabel = (a: Audience | undefined): string => AUDIENCES.find((x) => x.value === (a ?? "viewer"))!.label;
+
+/** Why someone can't pick an audience, or null when they can. */
+export function audienceRefusal(a: Audience, can: (role: "viewer" | "user" | "admin") => boolean): string | null {
+  if (a === "public" && !can("admin")) return "Only admins make a dashboard public.";
+  if (a === "admin" && !can("admin")) return "Only admins make a dashboard for admins.";
+  if (a === "user" && !can("user")) return "Only users and admins make a dashboard for users.";
+  return null;
 }

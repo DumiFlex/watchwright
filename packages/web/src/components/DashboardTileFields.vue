@@ -20,6 +20,8 @@ const props = defineProps<{
   /** The groups' titles, to move the tile to another one. */
   groups: readonly string[];
   group: number;
+  /** Show the "public" switch: only on the dashboard whose public tiles the public sees. */
+  publicSwitch?: boolean;
 }>();
 const tile = defineModel<Tile>({ required: true });
 const emit = defineEmits<{ move: [to: number] }>();
@@ -224,7 +226,7 @@ const addLink = () => (tile.value = { ...tile.value, links: [...links.value, { c
       <MultiSelect :id="`${id}-tests`" :model-value="tile.tests ?? []" :options="testOptions" empty-label="Every test" @update:model-value="(v: string[]) => set('tests', v)" />
     </div>
     <ToggleSwitch :id="`${id}-current`" :model-value="!tile.current" @update:model-value="(v: boolean) => (tile = { ...tile, current: !v })">Also count tries that broke and ran again</ToggleSwitch>
-    <ToggleSwitch :id="`${id}-public`" :model-value="tile.public" :disabled="!can('admin')" @update:model-value="(v: boolean) => (tile = { ...tile, public: v })">Show on the public status page and in shares</ToggleSwitch>
+    <ToggleSwitch v-if="publicSwitch" :id="`${id}-public`" :model-value="tile.public" :disabled="!can('admin')" @update:model-value="(v: boolean) => (tile = { ...tile, public: v })">Show on the public status page and in shares</ToggleSwitch>
     <div v-if="groups.length > 1" class="fld">
       <label :for="`${id}-group`" class="lbl small">Group</label>
       <SelectMenu :id="`${id}-group`" :model-value="group" :options="groups.map((g, i) => ({ value: i, label: g || `Group ${i + 1}` }))" @update:model-value="(to: number) => emit('move', to)" />

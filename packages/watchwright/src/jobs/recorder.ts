@@ -67,6 +67,15 @@ export function contentTypeOf(file: string): string {
   return TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream";
 }
 
+/**
+ * The policy a recorded file is served with. A run's files hold what the tested site sent (a saved
+ * page, an XML answer), so one opened in the browser must not run script as this server's page:
+ * HTML and XML are shown in a sandbox with no script and nothing loaded from elsewhere.
+ */
+export function fileCsp(type: string): string {
+  return /html|xml|svg/i.test(type) ? "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'" : "frame-ancestors 'self'";
+}
+
 /** A relative path inside a folder (`a/b.md`), or null when it would leave it or isn't a usable name. */
 export function safeRelative(name: string): string | null {
   const parts = name.split(/[\\/]+/).filter((p) => p !== "" && p !== ".");

@@ -9,7 +9,7 @@ import { whoCalls } from "../../core/access.js";
 import { definePlugin } from "../../core/plugin.js";
 import { withAccess } from "../../core/route-access.js";
 import { serviceKey } from "../../core/services.js";
-import { contentTypeOf } from "../../jobs/recorder.js";
+import { contentTypeOf, fileCsp } from "../../jobs/recorder.js";
 import { VIDEO_FPS, VIDEO_QUALITIES, type VideoFps, type VideoQuality } from "../../jobs/run-video.js";
 import { ENCODER_MODES, type EncoderMode } from "../../jobs/video-finish.js";
 import { sizeText } from "../../jobs/storage.js";
@@ -161,6 +161,22 @@ const FIRST_SWEEP_MS = 60_000;
 const SWEEP_EVERY_MS = 24 * 60 * 60_000;
 
 /** Runs: starting, controlling and reading them, and the files they save. */
+/** Whether a trace viewer `trace` parameter names one of this server's run files (`/api/v1/files/runs/…`, here or at this host). */
+export function ownTrace(trace: unknown, host: string | undefined): boolean {
+  const values = Array.isArray(trace) ? trace : [trace];
+  return values.every((t) => {
+    if (typeof t !== "string") return false;
+    let url: URL;
+    try {
+      url = new URL(t, "http://this.server");
+    } catch {
+      return false;
+    }
+    const here = url.host === "this.server" || (host !== undefined && url.host === host.toLowerCase());
+    return here && (url.protocol === "http:" || url.protocol === "https:") && url.pathname.startsWith("/api/v1/files/runs/");
+  });
+}
+
 export const runsPlugin = definePlugin({
   name: "runs",
   pages: [
@@ -821,7 +837,7 @@ export const runsPlugin = definePlugin({
       // A link inside the runs folder must not lead out of it.
       if (!realpathSync(abs).startsWith(realpathSync(root) + path.sep)) return reply.code(404).send(errorBody("not_found", "No such file."));
       const size = statSync(abs).size;
-      reply.type(contentTypeOf(abs)).header("cache-control", "no-cache").header("accept-ranges", "bytes");
+      reply.type(contentTypeOf(abs)).header("content-security-policy", fileCsp(contentTypeOf(abs))).header("cache-control", "no-cache").header("accept-ranges", "bytes");
       const range = byteRange(req.headers.range, size);
       if (range === "bad") return reply.code(416).header("content-range", `bytes */${size}`).send();
       if (!range) return reply.header("content-length", size).send(createReadStream(abs));
@@ -834,6 +850,21 @@ export const runsPlugin = definePlugin({
     });
     // Playwright's trace viewer, from our own origin: open /api/v1/trace-viewer/index.html?trace=<file url>.
     const viewer = traceViewerDir();
-    if (viewer) await withAccess(app, "viewer", (scope) => scope.register(fastifyStatic, { root: viewer, prefix: "/trace-viewer/", decorateReply: false, cacheControl: false }), "none");
+    // It opens only this server's own trace files: a link that hands it a trace from elsewhere
+    // would show pages someone else recorded as if this server had.
+    if (viewer)
+      await withAccess(
+        app,
+        "viewer",
+        (scope) => {
+          scope.addHook("onRequest", async (req, reply) => {
+            const trace = (req.query as { trace?: unknown } | undefined)?.trace;
+            if (trace === undefined) return;
+            if (!ownTrace(trace, req.headers.host)) return reply.code(400).send(errorBody("bad_trace", "The trace viewer opens only this server's own trace files."));
+          });
+          return scope.register(fastifyStatic, { root: viewer, prefix: "/trace-viewer/", decorateReply: false, cacheControl: false });
+        },
+        "none",
+      );
   },
 });

@@ -28,7 +28,7 @@ describe("settings pages", () => {
   it("shows users the server sections they may use on Settings, under one heading", () => {
     as("user");
     expect(ids("admin")).toEqual([]);
-    expect(ids("settings")).toEqual(["look", "notify", "editor", "live", "newrun", "agents", "secrets", "signins", "runners", "sharing", "storage", "recent", "about"]);
+    expect(ids("settings")).toEqual(["look", "notify", "editor", "live", "newrun", "agents", "secrets", "signins", "runners", "sharing", "storage", "about"]);
     expect(sectionsOn("settings").filter((s) => s.group).map((s) => [s.id, s.group])).toEqual([["secrets", "On this server"]]);
   });
 

@@ -33,12 +33,13 @@ watchwright serve --auth --host 0.0.0.0 --public-url http://192.168.1.20:7420
 | See packs, runs, results, files and the live view | yes | yes | yes |
 | Start, pause and stop runs, record, explore, review | | yes | yes |
 | Edit YAML tests, `pack.yaml` and data files; presets, schedules | | yes | yes |
-| Add, upload and move packs; change pack code (`.ts`, `.js`, `package.json`, `tsconfig.json`) | | | yes |
+| Add, upload, move and remove packs; change pack code (`.ts`, `.js`, `package.json`, `tsconfig.json`) | | | yes |
 | Change a pack's dashboard (tiles that aren't public) | | yes | yes |
 | Change what the public status page and shares show (public tiles, the runs they read) | | | yes |
 | Use secrets and saved sign-ins by name | | yes | yes |
 | Change secrets, saved sign-ins, settings and alerts | | | yes |
-| Users, start at sign-in, clean up old runs, stop the server | | | yes |
+| Runners, the server's folders, setting up agents in a folder on the server | | | yes |
+| Users, sign-in events, start at sign-in, clean up old runs, stop the server | | | yes |
 
 ::: warning Pack code is admin-only
 A code pack (`pack.ts` and its tests) runs on the server and can read every secret, so with login on only admins add packs or change code files. Users change what Watchwright reads without running it: YAML tests, `pack.yaml` and data files. A YAML test or a recording opens only `http` and `https` addresses and uploads only files from its pack's folder. Code an admin added still runs when a user starts a run, so add only code you trust.
@@ -47,6 +48,16 @@ A code pack (`pack.ts` and its tests) runs on the server and can read every secr
 - **Pack access.** An admin can keep a pack to chosen people and groups; see [Pack access](#pack-access).
 - **Who did it.** Runs, approvals and controls name the person: `Dumi`, or `Dumi via Claude Code` for an agent with Dumi's token. An approval is answered by the person whose agent asked, or by an admin.
 - **Behind a reverse proxy** (NPMplus, Caddy, Traefik), pass the address people use with `--public-url https://watchwright.home.lan`, and the proxy's address with `--trust-proxy` so the server knows a request came in over https. The proxy must pass WebSockets (the live view uses them).
+
+## What pages may do
+
+Runs record what the sites they test send, so the server keeps that from ever running as its own page:
+
+- The web app's pages are served with a Content Security Policy that runs only the server's own scripts and connects only to the server itself; pictures may also come from `https://` addresses (badges in a README).
+- A run's HTML, XML and SVG files open in a sandbox with no script, from the run page, a share link or the public status page. Every answer says `X-Content-Type-Options: nosniff`, so a browser never takes a file for another type.
+- No other site may frame the web app (`X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`), so a page elsewhere can't trick someone into clicking Approve.
+- The trace viewer opens only this server's own trace files.
+- The sign-in cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` whenever the page was reached over https: through a trusted proxy, or at an `https://` `--public-url`.
 
 ## Pack access
 

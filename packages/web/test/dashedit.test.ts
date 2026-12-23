@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Dashboard, Tile } from "../src/dashboard";
-import { KINDS, NO_NAMES, argOptions, kindOf, measureOptions, newTile, tileLabel, toInput, toSave, type DashboardNames } from "../src/dashedit";
+import { AUDIENCES, KINDS, audienceLabel, audienceRefusal, NO_NAMES, argOptions, kindOf, measureOptions, newTile, tileLabel, toInput, toSave, type DashboardNames } from "../src/dashedit";
 
 const names: DashboardNames = {
   ...NO_NAMES,
@@ -67,5 +67,20 @@ describe("dashboard editor", () => {
     expect(tileLabel(tile({ type: "matrix", arg: true }))).toBe("Matrix");
     expect(tileLabel(tile({ type: "stat", arg: "passrate" }))).toBe("Number: Pass rate");
     expect(tileLabel(tile({ type: "note", arg: "Hi", title: "About" }))).toBe("About");
+  });
+});
+
+describe("dashboard audiences", () => {
+  const as = (role: "viewer" | "user" | "admin") => (need: "viewer" | "user" | "admin") => ["viewer", "user", "admin"].indexOf(role) >= ["viewer", "user", "admin"].indexOf(need);
+  it("lets each role pick only audiences it is in, and public only for admins", () => {
+    expect(AUDIENCES.map((a) => a.value)).toEqual(["public", "viewer", "user", "admin"]);
+    expect(AUDIENCES.filter((a) => audienceRefusal(a.value, as("admin")) === null).map((a) => a.value)).toEqual(["public", "viewer", "user", "admin"]);
+    expect(AUDIENCES.filter((a) => audienceRefusal(a.value, as("user")) === null).map((a) => a.value)).toEqual(["viewer", "user"]);
+    expect(audienceRefusal("public", as("user"))).toBe("Only admins make a dashboard public.");
+    expect(AUDIENCES.filter((a) => audienceRefusal(a.value, as("viewer")) === null).map((a) => a.value)).toEqual(["viewer"]);
+  });
+  it("names an audience, viewers when none is given", () => {
+    expect(audienceLabel(undefined)).toBe("Everyone signed in");
+    expect(audienceLabel("user")).toBe("Users and admins");
   });
 });

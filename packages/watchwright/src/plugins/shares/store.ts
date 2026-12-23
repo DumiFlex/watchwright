@@ -56,9 +56,11 @@ export interface DashboardSettings {
   title: string;
   /** Each pack shows its dashboard's public tiles. */
   tiles: boolean;
+  /** Which public dashboard a pack shows, by pack id, when it has more than one (default its first). */
+  boards: Record<string, string>;
 }
 
-export const DEFAULT_DASHBOARD: DashboardSettings = { on: false, packs: [], linkRuns: false, title: "", tiles: true };
+export const DEFAULT_DASHBOARD: DashboardSettings = { on: false, packs: [], linkRuns: false, title: "", tiles: true, boards: {} };
 
 interface Row {
   id: string;

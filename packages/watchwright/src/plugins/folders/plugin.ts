@@ -27,6 +27,7 @@ export const foldersPlugin = definePlugin({
       defineAction<{ path: string; hidden?: boolean }>({
         name: "folders.list",
         pack: "none",
+        access: "admin",
         title: "List the folders inside a folder, marking the ones plugins care about (pack folders)",
         method: "GET",
         path: "/folders",
@@ -46,11 +47,17 @@ export const foldersPlugin = definePlugin({
         title: "Where to start browsing: the home folder, drives or root (or the folders the server allows), recent folders, and whether folders can be shown in a file manager",
         method: "GET",
         path: "/folders/places",
-        handler: () => ({ ...folders.places(), canOpen: folders.canOpen }),
+        // Only admins browse the server's folders (adding and moving packs); others get the home
+        // folder, to shorten the paths they see, and no recent folders.
+        handler: (_input, call) => {
+          const places = folders.places();
+          return call.user === undefined || call.user?.role === "admin" ? { ...places, canOpen: folders.canOpen } : { ...places, recent: [], canOpen: false };
+        },
       }),
       defineAction<{ path?: string }>({
         name: "folders.forget",
         pack: "none",
+        access: "admin",
         title: "Remove one folder, or all of them, from the recent folders",
         method: "DELETE",
         path: "/folders/recent",
@@ -63,6 +70,7 @@ export const foldersPlugin = definePlugin({
       defineAction<{ path: string }>({
         name: "folders.open",
         pack: "none",
+        access: "admin",
         title: "Show a pack folder or a run folder in the system's file manager",
         method: "POST",
         path: "/folders/open",

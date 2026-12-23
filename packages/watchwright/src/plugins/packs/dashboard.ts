@@ -96,8 +96,21 @@ export type TileInput = { [K in TileType]?: string | boolean | Link[] } & {
   limit?: number;
 };
 
-/** A pack's `dashboard` as written in `pack.ts` or `pack.yaml`. */
+/** Who may see a dashboard: the access levels (docs/plans/audience-dashboards.md). */
+export const AUDIENCES = ["public", "viewer", "user", "admin"] as const;
+export type Audience = (typeof AUDIENCES)[number];
+
+/** The name of a pack's only dashboard when it doesn't give one. */
+export const DEFAULT_NAME = "Dashboard";
+/** How many dashboards a pack (or a pack and its page) may have. */
+export const MAX_DASHBOARDS = 10;
+
+/** A pack's `dashboard` (or one of its `dashboards`) as written in `pack.ts` or `pack.yaml`. */
 export interface DashboardInput {
+  /** Shown on its tab; unique in the pack. Default "Dashboard" for `dashboard:`. */
+  name?: string;
+  /** Who sees it: public, viewer (default), user or admin. */
+  audience?: Audience;
   runs?: number;
   days?: number;
   filters?: string[];
@@ -111,6 +124,8 @@ export interface TileGroup {
 }
 
 export interface Dashboard {
+  name: string;
+  audience: Audience;
   runs: number;
   days?: number;
   filters: string[];
@@ -131,6 +146,8 @@ export const MAX_RUNS = 200;
 
 /** The dashboard of a pack that says nothing: outcomes, durations and the latest failures. */
 export const DEFAULT_DASHBOARD: Dashboard = {
+  name: DEFAULT_NAME,
+  audience: "viewer",
   runs: DEFAULT_RUNS,
   filters: [],
   groups: [
@@ -330,6 +347,54 @@ function readTiles(raw: unknown, at: string, problems: string[]): Tile[] {
   return raw.map((t, i) => readTile(t, `${at} ${i + 1}`, problems)).filter((t): t is Tile => t !== null);
 }
 
+const DASHBOARD_FIELDS = ["name", "audience", "runs", "days", "filters", "tiles", "groups"];
+
+/** What is wrong with a dashboard's name, or null. */
+export function nameProblem(v: unknown): string | null {
+  if (typeof v !== "string" || v.trim() === "") return "must be text.";
+  if (v.trim().length > 40) return "must be at most 40 characters.";
+  return null;
+}
+
+/** Same dashboard name, case ignored. */
+export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * A pack's dashboards from its `dashboard:` (one) or `dashboards:` (a list) block; empty when it
+ * has neither. `problems` gets one line per mistake.
+ */
+export function readDashboards(one: unknown, list: unknown, problems: string[]): Dashboard[] {
+  const hasOne = one !== undefined && one !== null;
+  const hasList = list !== undefined && list !== null;
+  if (hasOne && hasList) {
+    problems.push("A pack has `dashboard` or `dashboards`, not both.");
+    return [];
+  }
+  if (hasOne) {
+    const d = readDashboard(one, problems);
+    return d ? [d] : [];
+  }
+  if (!hasList) return [];
+  if (!Array.isArray(list) || list.length === 0 || list.length > MAX_DASHBOARDS) {
+    problems.push(`\`dashboards\` must be a list of 1 to ${MAX_DASHBOARDS} dashboards.`);
+    return [];
+  }
+  const before = problems.length;
+  const out: Dashboard[] = [];
+  for (const [i, raw] of list.entries()) {
+    const where = `dashboards[${i + 1}]`;
+    if (isObj(raw) && raw.name === undefined) {
+      problems.push(`\`${where}\` needs a \`name\`.`);
+      continue;
+    }
+    const d = readDashboard(raw, problems, where);
+    if (!d) continue;
+    if (out.some((o) => sameName(o.name, d.name))) problems.push(`\`${where}.name\`: two dashboards are called "${d.name}".`);
+    out.push(d);
+  }
+  return problems.length === before ? out : [];
+}
+
 /** Reads a `dashboard:` block; `problems` gets one line per mistake. */
 export function readDashboard(raw: unknown, problems: string[], where = "dashboard"): Dashboard | null {
   if (raw === undefined || raw === null) return null;
@@ -338,8 +403,17 @@ export function readDashboard(raw: unknown, problems: string[], where = "dashboa
     return null;
   }
   const before = problems.length;
-  for (const k of Object.keys(raw)) if (!["runs", "days", "filters", "tiles", "groups"].includes(k)) problems.push(`\`${where}.${k}\` isn't a dashboard field (runs, days, filters, tiles, groups).`);
-  const d: Dashboard = { runs: DEFAULT_RUNS, filters: [], groups: [] };
+  for (const k of Object.keys(raw)) if (!DASHBOARD_FIELDS.includes(k)) problems.push(`\`${where}.${k}\` isn't a dashboard field (${DASHBOARD_FIELDS.join(", ")}).`);
+  const d: Dashboard = { name: DEFAULT_NAME, audience: "viewer", runs: DEFAULT_RUNS, filters: [], groups: [] };
+  if (raw.name !== undefined) {
+    const p = nameProblem(raw.name);
+    if (p) problems.push(`\`${where}.name\` ${p}`);
+    else d.name = String(raw.name).trim();
+  }
+  if (raw.audience !== undefined) {
+    if (!(AUDIENCES as readonly unknown[]).includes(raw.audience)) problems.push(`\`${where}.audience\` must be ${AUDIENCES.join(", ")}.`);
+    else d.audience = raw.audience as Audience;
+  }
   if (raw.runs !== undefined) {
     if (!Number.isInteger(raw.runs) || (raw.runs as number) < 1 || (raw.runs as number) > MAX_RUNS) problems.push(`\`${where}.runs\` must be a whole number from 1 to ${MAX_RUNS}.`);
     else d.runs = raw.runs as number;

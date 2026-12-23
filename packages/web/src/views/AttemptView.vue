@@ -373,7 +373,7 @@ watch(
 <template>
   <main class="page">
     <p class="crumb">
-      <a :href="href({ name: 'run', id: runId })"><ArrowLeft :size="15" />{{ run ? run.packName : "Run" }} <span class="num">{{ runId }}</span></a>
+      <a :href="href({ name: 'run', id: runId })"><ArrowLeft :size="15" /><span class="cname">{{ run ? run.packName : "Run" }}</span> <span class="num">{{ runId }}</span></a>
       <button v-if="doc" type="button" class="btn small-btn jump" @click="toReview">Review<ArrowDown :size="15" /></button>
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -632,6 +632,17 @@ watch(
 }
 .crumb .num {
   color: var(--muted);
+}
+/* A long pack name stays on one line, cut off, instead of stacking up beside Review. */
+.crumb a {
+  min-width: 0;
+  max-width: 100%;
+}
+.cname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .title h1 {
   display: flex;

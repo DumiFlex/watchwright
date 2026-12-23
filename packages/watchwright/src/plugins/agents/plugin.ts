@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createMcpHandler, isInitializeRequest, isLegacyRequest, type McpHttpHandler } from "@modelcontextprotocol/server";
 import { NodeStreamableHTTPServerTransport, toNodeHandler, toWebRequest, type NodeIncomingMessageLike } from "@modelcontextprotocol/node";
 import type { FastifyReply } from "fastify";
-import { ActionError, defineAction, describeAction, invokeAction, type Action } from "../../actions/registry.js";
+import { ActionError, checkInput, defineAction, describeAction, invokeAction, type Action } from "../../actions/registry.js";
 import type { CallUser } from "../../core/access.js";
 import { ACTION_GATE, ACTIONS, LOGIN, PACK_GUARD } from "../../core/keys.js";
 import { definePlugin, type PluginContext } from "../../core/plugin.js";
@@ -70,6 +70,8 @@ export const agentsPlugin = definePlugin({
     defineAction<{ folder: string; agents?: AgentKind[]; mcp?: boolean; server?: string }>({
       name: "agents.install",
       pack: "none",
+      // It writes into a folder on the server's machine, which only admins may change.
+      access: "admin",
       title: "Put the Watchwright skill into a project for Claude Code, Codex or Cursor, and the MCP server into its settings (merged, never trimmed)",
       method: "POST",
       path: "/agents/install",
@@ -110,6 +112,8 @@ export const agentsPlugin = definePlugin({
         const gate = services.has(ACTION_GATE) ? services.get(ACTION_GATE) : null;
         try {
           const guard = services.has(PACK_GUARD) ? services.get(PACK_GUARD) : null;
+          // Tools reach actions without an HTTP route, so their input is checked here (call_action's above all).
+          checkInput(action, input);
           return await invokeAction(action, input, { client, signal, fromPage: false, ...(user === undefined ? {} : { user }) }, gate, false, guard);
         } catch (err) {
           if (err instanceof ActionError) throw new ToolError(err.code, err.message, err.detail);
