@@ -725,7 +725,7 @@ async function remove() {
             <a v-if="row.cells[n]" class="cell" :href="href({ name: 'attempt', runId: run.id, attemptId: row.cells[n].attemptId })" @click.stop>
               <StatusChip :status="row.cells[n].status" />
               <span v-if="row.cells[n].score !== null" class="num">{{ row.cells[n].score.toFixed(1) }}</span>
-              <span v-else-if="!row.cells[n].reviewed" class="muted small">not reviewed</span>
+              <span v-else-if="!row.cells[n].reviewed" class="muted small unrev">not reviewed</span>
               <span v-if="row.cells[n].flags" v-tip="`${row.cells[n].flags} ${row.cells[n].flags === 1 ? 'flag' : 'flags'}`" class="flags num">{{ row.cells[n].flags }}</span>
             </a>
           </template>
@@ -1109,16 +1109,17 @@ async function remove() {
 .count {
   margin: 0 0 var(--space-2);
 }
-/* On a phone a long title would push the attempts out of view: it keeps one line. */
-@media (max-width: 640px) {
-  .rtest {
-    display: inline-block;
-    max-width: 52vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    vertical-align: bottom;
-  }
+/* The test column takes the room the attempts leave and cuts a long title off, so the
+   attempts stay in view and the table fits the card down to phone width. */
+#run-results :deep(tbody td:first-child) {
+  width: 100%;
+  max-width: 0;
+}
+.rtest {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .changes {
   list-style: none;
@@ -1242,5 +1243,11 @@ async function remove() {
   border-radius: var(--radius-chip);
   background: var(--raised);
   overflow-wrap: anywhere;
+}
+/* On a phone the results fit the card: a dash under Score already says nothing is scored. */
+@media (max-width: 720px) {
+  .cell .unrev {
+    display: none;
+  }
 }
 </style>

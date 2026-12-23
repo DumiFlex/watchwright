@@ -56,6 +56,21 @@ export function jumps(scrollTop: number, viewportHeight: number, scrollHeight: n
   return { long, up: long && scrollTop > near, down: long && rest - scrollTop > near };
 }
 
+/** Below this window width the jumps group has no margin to sit in, so it covers the page's cards. */
+export const NARROW = 720;
+
+/**
+ * Whether the jumps group shows on a narrow window, where it covers the cards' right edge:
+ * it goes away while the page scrolls down (reading), comes back when it scrolls up (looking
+ * for a way back) and at the bottom of the page, where the page keeps room for it.
+ */
+export function jumpsShown(was: boolean, scrolledBy: number, atBottom: boolean): boolean {
+  if (atBottom) return true;
+  if (scrolledBy > 4) return false;
+  if (scrolledBy < -4) return true;
+  return was;
+}
+
 /** The tops `sectionAt` reads: an item that shares its element with an earlier one counts once, through the first. */
 export function outlineTops(items: readonly OutlineItem[], topOf: (id: string) => number | null): (number | null)[] {
   return items.map((x, i) => (items.findIndex((y) => y.id === x.id) < i ? null : topOf(x.id)));
