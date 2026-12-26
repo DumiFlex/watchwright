@@ -4,7 +4,7 @@ import { SUPPORT_LINKS } from "../src/support";
 
 describe("support links", () => {
   it("are https links, one per way to give", () => {
-    expect(SUPPORT_LINKS.map((l) => l.id)).toEqual(["github", "coffee", "paypal"]);
+    expect(SUPPORT_LINKS.map((l) => l.id)).toEqual(["github", "kofi", "paypal"]);
     for (const l of SUPPORT_LINKS) expect(new URL(l.href).protocol).toBe("https:");
   });
 

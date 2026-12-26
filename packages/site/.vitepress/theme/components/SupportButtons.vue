@@ -2,7 +2,7 @@
 import { Coffee, Heart, Wallet } from "@lucide/vue";
 import { supportLinks } from "../support.js";
 
-const icons = { github: Heart, coffee: Coffee, paypal: Wallet };
+const icons = { github: Heart, kofi: Coffee, paypal: Wallet };
 </script>
 
 <template>
@@ -70,7 +70,7 @@ const icons = { github: Heart, coffee: Coffee, paypal: Wallet };
   --ww-support-tint: var(--ww-support-pink);
 }
 
-.is-coffee {
+.is-kofi {
   --ww-support-tint: var(--ww-support-amber);
 }
 
